@@ -166,6 +166,12 @@
                     "type": "DiskFile",
                     "path": "source/mux2.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_shifter.luc"
+                }
             }
         ],
         "constraintFiles": [
