@@ -1,0 +1,100 @@
+module fsm #(
+    CLK_FREQ ~ 1000 : CLK_FREQ > 0
+)(
+    input clk,
+    input rst,
+    input in_operand[16], 
+    input in_alufn[6],    
+    input next_button,
+    output a[32],
+    output b[32],
+    output alufn[6],
+    output state_debug[3] 
+) {
+    
+    // Define the sequence for manual 32-bit input loading
+    enum States {
+        A_LOW,  
+        A_HIGH, 
+        B_LOW,
+        B_HIGH, 
+        N,      
+        RESULT
+    }
+    
+    // Registers to hold state and the piecemeal ALU inputs
+    dff states[$width(States)](#INIT(States.A_LOW), .clk(clk), .rst(rst))
+    dff a_reg[32](#INIT(0), .clk(clk), .rst(rst))
+    dff b_reg[32](#INIT(0), .clk(clk), .rst(rst))
+    dff alufn_reg[6](#INIT(0), .clk(clk), .rst(rst))
+    
+    sig next_edge_rise
+    
+    // Edge detector ensures the state only advances once per button press
+    edge_detector next_edge(#RISE(1), #FALL(0), .clk(clk), .in(next_button))
+    
+    always {
+        // Default register behavior: hold current value
+        states.d = states.q
+        a_reg.d = a_reg.q
+        b_reg.d = b_reg.q
+        alufn_reg.d = alufn_reg.q
+        
+        // Expose register contents to output ports
+        a = a_reg.q
+        b = b_reg.q
+        alufn = alufn_reg.q
+        
+        state_debug = 0
+        
+        next_edge_rise = next_edge.out
+        
+        // State Machine transitions based on user button presses
+        case (states.q) {
+            States.A_LOW:
+                state_debug = 3h0
+                if (next_edge_rise) {
+                    a_reg.d[15:0] = in_operand
+                    states.d = States.A_HIGH
+                }
+                
+            States.A_HIGH:
+                state_debug = 3h1
+                if (next_edge_rise) {
+                    a_reg.d[31:16] = in_operand
+                    states.d = States.B_LOW
+                }
+                
+            States.B_LOW:
+                state_debug = 3h2
+                if (next_edge_rise) {
+                    b_reg.d[15:0] = in_operand
+                    states.d = States.B_HIGH
+                }
+                
+            States.B_HIGH:
+                state_debug = 3h3
+                if (next_edge_rise) {
+                    b_reg.d[31:16] = in_operand
+                    states.d = States.N
+                }
+                
+            States.N:
+                state_debug = 3h4
+                if (next_edge_rise) {
+                    alufn_reg.d = in_alufn
+                    states.d = States.RESULT
+                }
+             
+            States.RESULT:
+                state_debug = 3h5
+                if (next_edge_rise) {
+                    // Reset all registers to prepare for the next manual input cycle
+                    a_reg.d = 0
+                    b_reg.d = 0
+                    alufn_reg.d = 0
+                    states.d = States.A_LOW
+                }
+        }
+    }
+}

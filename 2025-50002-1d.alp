@@ -196,6 +196,24 @@
                     "type": "DiskFile",
                     "path": "source/alu.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/tester_manual_alu.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/fsm.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/custom_seven_seg.luc"
+                }
             }
         ],
         "constraintFiles": [
