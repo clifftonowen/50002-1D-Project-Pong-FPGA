@@ -1,0 +1,33 @@
+module x_bit_left_shifter #(
+    SHIFT = 8 : SHIFT > -1 & SHIFT < 32,
+    SIZE = 32 : SIZE > 0
+)(
+    input a[SIZE],
+    input do_shift,
+    input pad,
+    output out[SIZE]
+) {
+
+    mux2 shift_unit[SIZE]
+    
+    // Signal to hold the statically shifted version of input A
+    sig shifted_bits[SIZE] 
+    
+    always {
+        // Replicate the do_shift signal to control all 32 multiplexers simultaneously
+        // If do_shift is 0, the MUX selects the original A; if 1, it selects the shifted bits
+        shift_unit.s0 = SIZEx{do_shift}
+        
+        // Construct the shifted array by taking the unshifted upper bits of A 
+        // and appending the required number of padding bits to the right (LSB side)
+        shifted_bits = c{a[SIZE - 1 - SHIFT : 0], SHIFTx{pad}}
+        
+        // Route the original and shifted bits into the input ports of each multiplexer
+        repeat(i, SIZE) {
+           // index 0 of the concatenation is in[0] (original), index 1 is in[1] (shifted)
+           shift_unit.in[i] = c{shifted_bits[i], a[i]}
+        }
+
+        out = shift_unit.out
+    }
+}

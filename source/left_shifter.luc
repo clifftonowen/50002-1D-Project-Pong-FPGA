@@ -1,0 +1,46 @@
+module left_shifter (
+    input a[32],
+    input b[5],
+    input pad, 
+    output shl[32]
+) {
+
+    // Instantiate 5 cascade stages for a 32-bit logarithmic barrel shifter
+    x_bit_left_shifter shifter16(#SHIFT(16))
+    x_bit_left_shifter shifter8(#SHIFT(8))
+    x_bit_left_shifter shifter4(#SHIFT(4))
+    x_bit_left_shifter shifter2(#SHIFT(2))
+    x_bit_left_shifter shifter1(#SHIFT(1))
+
+    always {
+        // Broadcast the padding bit (0 for LSL/SHR, a[31] for SRA) to all stages
+        shifter16.pad = pad
+        shifter8.pad = pad
+        shifter4.pad = pad
+        shifter2.pad = pad
+        shifter1.pad = pad
+        
+        // Stage 1: Shift by 16 if b[4] is high
+        shifter16.a = a
+        shifter16.do_shift = b[4]
+        
+        // Stage 2: Shift by 8 if b[3] is high
+        shifter8.a = shifter16.out
+        shifter8.do_shift = b[3]
+        
+        // Stage 3: Shift by 4 if b[2] is high
+        shifter4.a = shifter8.out
+        shifter4.do_shift = b[2]
+        
+        // Stage 4: Shift by 2 if b[1] is high
+        shifter2.a = shifter4.out
+        shifter2.do_shift = b[1]
+        
+        // Stage 5: Shift by 1 if b[0] is high
+        shifter1.a = shifter2.out
+        shifter1.do_shift = b[0]
+        
+        // Final cascaded output
+        shl = shifter1.out
+    }
+}

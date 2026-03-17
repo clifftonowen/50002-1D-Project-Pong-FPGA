@@ -1,0 +1,44 @@
+module shifter (
+    input alufn[6],
+    input a[32],
+    input b[5],
+    output shift[32]
+) {
+
+    left_shifter shift_unit
+    bit_reverse reverse_in
+    bit_reverse reverse_out
+  
+    sig pad
+
+    always {
+        // Determine padding bit for Arithmetic Shift Right (SRA)
+        // SRA is active when ALUFN[1:0] is b11. Pad with MSB (a[31]) for sign extension.
+        if (alufn[1] & alufn[0]) {
+            pad = a[31]
+        } else {
+            pad = 0
+        }
+
+        // Input routing: Reverse bit order for Right Shift operations
+        // ALUFN[0] being 1 indicates a right shift (SHR or SRA).
+        reverse_in.in = a
+        if (alufn[0]) {
+            shift_unit.a = reverse_in.reversed
+        } else {
+            shift_unit.a = a
+        }
+
+        // Execute the core shift operation through the cascaded multiplexers
+        shift_unit.b = b
+        shift_unit.pad = pad
+
+        // Output routing: Restore original bit order if a Right Shift was performed
+        reverse_out.in = shift_unit.shl
+        if (alufn[0]) {
+            shift = reverse_out.reversed
+        } else {
+            shift = shift_unit.shl
+        }
+    }
+}
