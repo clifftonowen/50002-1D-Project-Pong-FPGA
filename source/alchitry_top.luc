@@ -1,48 +1,91 @@
 module alchitry_top (
-    input clk,              // 100MHz clock
-    input rst_n,            // reset button (active low)
-    output led[8],          // 8 user controllable LEDs
-    input usb_rx,           // USB->Serial input
-    output usb_tx,          // USB->Serial output
-    output io_led[3][8],    // LEDs on IO Shield
-    output io_segment[8],   // 7-segment LEDs on IO Shield
-    output io_select[4],    // Digit select on IO Shield
-    input io_button[5],     // 5 buttons on IO Shield
-    input io_dip[3][8]      // DIP switches on IO Shield
+    input clk,              
+    input rst_n,            
+    input io_button[5],     
+    input io_dip[3][8],   
+    input usb_rx,           
+    output usb_tx,          
+    output io_led[3][8],    
+    output io_segment[8],   
+    output io_select[4],    
+    output led[8]         
 ) {
     
-    sig rst                 // reset signal
+    sig rst                
     
-    .clk(clk) {
-        // The reset conditioner is used to synchronize the reset signal to the FPGA
-        // clock. This ensures the entire FPGA comes out of reset at the same time.
-        reset_conditioner reset_cond
-        
-        edge_detector edge_detector(#RISE(1), #FALL(0))
-        
-        .rst(rst) {
-            // Reduce DIV values for simulation so it doesn't take forever
-            multi_seven_seg seg (#DIV($is_sim() ? 1 : 16), #DIGITS(4))
-            multi_decimal_counter dec_ctr (#DIGITS(4))
-            counter ctr (#SIZE(1), #DIV($is_sim() ? 8 : 24))
-        }
-    }
+    reset_conditioner reset_cond(.clk(clk))
     
+    // Conditioners to debounce physical button presses
+    button_conditioner start_button(#CLK_FREQ($is_sim() ? 1000: 100000000), .clk(clk), .in(io_button[0]))
+    button_conditioner view_up(#CLK_FREQ($is_sim() ? 1000: 100000000), .clk(clk), .in(io_button[1]))
+    button_conditioner view_down(#CLK_FREQ($is_sim() ? 1000: 100000000), .clk(clk), .in(io_button[2]))
+    
+    const CLK_FREQ = $is_sim() ? 1000 : 100000000
+    
+    // --- Testing Environments ---
+    tester_manual_alu alu_manual(#CLK_FREQ(CLK_FREQ), .clk(clk), .rst(rst), .io_button(io_button), .io_dip(io_dip))
+    automated_alu_tester alu_auto(.clk(clk), .rst(rst))
+    
+    // --- Seven Segment Display Drivers ---
+    multi_seven_seg seg(.clk(clk), .rst(rst))
+    multi_decimal_counter dec_ctr(.clk(clk), .rst(rst))
+    
+    // Edge detector to trigger counter increments on test index changes
+    edge_detector index_edge_detector(#RISE(1), #FALL(1), .clk(clk)) 
+
     always {
-        reset_cond.in = ~rst_n  // input raw inverted reset signal
-        rst = reset_cond.out    // conditioned reset
+        reset_cond.in = ~rst_n
+        rst = reset_cond.out
         
-        led = c{3b0, io_button} // connect buttons to LEDs
+        // --- Default Port Assignments (Prevents Latches) ---
+        io_led = {8h00, 8h00, 8h00}
+        io_segment = 8hFF
+        io_select = 4hf
+        led = 8h00
+        usb_tx = usb_rx
         
-        usb_tx = usb_rx         // loop serial port
+        index_edge_detector.in = 0
+        dec_ctr.inc = 0
+        dec_ctr.load_zero = 0
+        seg.values = {4h0, 4h0, 4h0, 4h0}
         
-        edge_detector.in = ctr.value
-        dec_ctr.inc = edge_detector.out
-        seg.values = dec_ctr.digits
-        
-        io_segment = ~seg.seg // connect segments to the driver
-        io_select = ~seg.sel  // connect digit select to the driver
-        
-        io_led = io_dip       // connect the DIP switches to the LEDs
+        // --- Hardware Mode Multiplexer ---
+        // io_dip[2][6] toggles between Automated Testing (ON) and Manual Testing (OFF)
+        if (io_dip[2][6]) {
+            // --- Automated Mode Routing ---
+            alu_auto.start_press = start_button.out
+            alu_auto.force_error = io_dip[2][7] 
+
+            // IO Shield LED Mapping
+            io_led[2] = alu_auto.index          
+            io_led[1] = alu_auto.alu_out[7:0]  
+            io_led[0] = alu_auto.expected_out[7:0]
+
+            // Baseboard Status LEDs
+            // Isolate the lower 6 bits for FSM state to prevent overriding the dedicated status bits
+            led[5:0] = alu_auto.state_debug[5:0]
+            led[7] = alu_auto.error    
+            led[6] = alu_auto.running  
+              
+            // Seven Segment Display Routing for Test Index Visualization
+            index_edge_detector.in = alu_auto.index
+            dec_ctr.load_zero = alu_auto.index_load_zero
+            dec_ctr.inc = index_edge_detector.out
+            
+            seg.values = dec_ctr.digits
+            io_segment = ~seg.seg   
+            io_select = ~seg.sel    
+    
+        } else {
+            // --- Manual Mode Routing ---
+            io_segment = alu_manual.io_segment
+            io_select = alu_manual.io_select     
+            io_led = alu_manual.io_led
+            led = 8h00
+            
+            // Ground automated tester inputs to prevent floating signals
+            alu_auto.start_press = 0
+            alu_auto.force_error = 0
+        }
     }
 }

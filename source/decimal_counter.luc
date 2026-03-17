@@ -2,6 +2,7 @@ module decimal_counter (
     input clk,      // clock
     input rst,      // reset
     input inc,      // increment the counter
+    input load_zero,
     output ovf,     // counter overflowed
     output value[4] // current value
 ) {
@@ -19,6 +20,10 @@ module decimal_counter (
                 val.d = 0         // reset to 0
             else                  // otherwise
                 val.d = val.q + 1 // add one
+        }
+        
+        if (load_zero) {
+            val.d = 0
         }
     }
 }
