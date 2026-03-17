@@ -190,6 +190,12 @@
                     "type": "DiskFile",
                     "path": "source/testbench_absolute.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/alu.luc"
+                }
             }
         ],
         "constraintFiles": [

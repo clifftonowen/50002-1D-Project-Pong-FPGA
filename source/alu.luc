@@ -1,0 +1,83 @@
+module alu (
+    input a[32],          
+    input b[32],          
+    input alufn[6],       
+    output out[32], 
+    output z,             
+    output v,             
+    output n              
+) {
+  
+    adder my_adder
+    multiplier my_mul
+    boolean my_bool
+    shifter my_shift
+    compare my_comp
+    absolute_op my_abs
+
+    always {
+        // --- Combinational Logic Routing ---
+        
+        // Arithmetic Unit
+        my_adder.a = a
+        my_adder.b = b
+        my_adder.alufn0 = alufn[0] 
+        
+        // Multiplier Unit
+        my_mul.a = a
+        my_mul.b = b
+        
+        // Custom Extension: Absolute Value Unit
+        my_abs.a = a
+           
+        // Boolean Logic Unit
+        my_bool.a = a
+        my_bool.b = b
+        my_bool.alufn = alufn
+        
+        // Shifter Unit (Utilizes 5 LSBs of B for shift amount)
+        my_shift.a = a
+        my_shift.b = b[4:0]
+        my_shift.alufn = alufn
+        
+        // Comparator Unit (Dependent on Arithmetic status flags)
+        my_comp.z = my_adder.z
+        my_comp.v = my_adder.v
+        my_comp.n = my_adder.n
+        my_comp.alufn = alufn
+
+        // --- Status Flags Assignment ---
+        z = my_adder.z
+        v = my_adder.v
+        n = my_adder.n
+
+        // --- Output Multiplexer ---
+        // ALUFN[5:4] selects the active functional block
+        case (alufn[5:4]) {
+            2b00: // Arithmetic Block
+                if (alufn[2]) {
+                    // Custom absolute value operation priority
+                    out = my_abs.out 
+                } else if (alufn[1]) {
+                    // Multiplication operation
+                    out = my_mul.mul
+                } else {
+                    // Standard Addition/Subtraction
+                    out = my_adder.s
+                }
+                
+            2b01: // Boolean Block
+                out = my_bool.bool
+                
+            2b10: // Shifter Block
+                out = my_shift.shift
+                
+            2b11: // Comparator Block
+                // Pad 1-bit comparator result to 32-bit output width
+                out = c{31x{0}, my_comp.cmp}
+                
+            default:
+                out = 32b0
+        }
+    }
+}
