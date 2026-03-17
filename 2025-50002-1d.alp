@@ -124,6 +124,12 @@
                     "type": "DiskFile",
                     "path": "source/testbench_compare.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/boolean.luc"
+                }
             }
         ],
         "constraintFiles": [
