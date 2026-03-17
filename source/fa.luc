@@ -1,0 +1,12 @@
+module fa (
+    input a, //1st 1-bit operand
+    input b, //2nd 1-bit operand
+    input cin, //1-bit carry-in
+    output s, //1-bit sum
+    output cout //
+) {
+    always {
+        s = a ^ b ^ cin;               // Sum logic
+        cout = (a & b) | (a & cin) | (b & cin); // Carry logic
+    }
+}

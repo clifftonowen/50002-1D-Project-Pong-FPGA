@@ -1,0 +1,24 @@
+module rca #(
+    SIZE = 32 : SIZE > 1
+)(
+    input a[SIZE],
+    input b[SIZE],
+    input cin,
+    output s[SIZE],
+    output cout
+) {
+    
+    fa fa[SIZE]
+    
+    always {
+        fa.cin[0] = cin 
+        fa.cin[SIZE -1:1] = fa.cout[SIZE-2:0]
+        fa.a = a
+        fa.b = b
+        s = fa.s
+        cout = fa.cout[SIZE-1]
+        
+        
+        
+    }
+}

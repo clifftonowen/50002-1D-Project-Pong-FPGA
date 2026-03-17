@@ -1,0 +1,44 @@
+module adder #(
+    SIZE = 32 : SIZE > 1
+)(
+    input a[SIZE],
+    input b[SIZE],
+    input alufn0,
+    output s[SIZE],
+    output z,
+    output v,
+    output n
+) {
+    
+    rca rca(#SIZE(SIZE))
+    
+    sig xb[SIZE]
+    
+    always {
+        // Determine operation: alufn0 = 0 is ADD, alufn0 = 1 is SUB
+        // For SUB, B is inverted and cin is set to 1 to calculate the 2's complement
+        if (~alufn0) {     
+            xb = b
+            rca.cin = 0
+        } else {            
+            xb = ~b     
+            rca.cin = 1
+        }
+        
+        rca.a = a
+        rca.b = xb
+        
+        s = rca.s     
+        
+        // Z Flag: True if all bits of the sum are zero
+        z = ~|rca.s
+        
+        // N Flag: True if the sum is negative (MSB is 1)
+        n = rca.s[SIZE - 1]
+        
+        // V Flag: True if addition causes a signed overflow
+        // Overflow occurs when both operands share a sign, but the result has a different sign
+        v = (a[SIZE-1] & xb[SIZE-1] & ~rca.s[SIZE-1]) | 
+            (~a[SIZE-1] & ~xb[SIZE-1] & rca.s[SIZE-1])
+    }
+}
