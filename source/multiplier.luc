@@ -1,0 +1,65 @@
+module multiplier (
+    input a[32],
+    input b[32],
+    output mul[32]
+) {
+    
+    // --- Structural Implementation Variables (Disabled) ---
+    // Note: Retained for documentation 
+    // fa fa[496] 
+    // sig current_row_fa_index[$clog2(496)]
+    // sig previous_row_fa_index[$clog2(496)]
+    
+    always {
+        // --- Structural Full-Adder Array Implementation ---
+        // Disabled to prevent simulation and hardware routing lag
+        
+        /*
+        // LSB out
+        mul[0] = b[0] & a[0]
+        
+        // Row 1: 31 Full Adders
+        repeat (i, 31) { 
+            fa.a[i] = a[i] & b[1]
+            fa.b[i] = a[i+1] & b[0]
+            if (i == 0) {
+                fa.cin[i] = 0 
+            } else { 
+                fa.cin[i] = fa.cout[i-1] 
+            }
+        }
+        
+        previous_row_fa_index = 0
+        current_row_fa_index = 31 
+        
+        // Bit 1 out
+        mul[1] = fa.s[previous_row_fa_index]
+        
+        // Rows 2 through 30
+        repeat (i, 29, 2) { 
+            repeat (j, 32-i) { 
+                fa.a[current_row_fa_index+j] = a[j] & b[i]
+                fa.b[current_row_fa_index+j] = fa.s[previous_row_fa_index+1+j]
+                if (j == 0) { 
+                    fa.cin[current_row_fa_index+j] = 0
+                } else {
+                    fa.cin[current_row_fa_index+j] = fa.cout[current_row_fa_index+j-1]
+                }
+            } 
+            previous_row_fa_index = current_row_fa_index
+            current_row_fa_index = current_row_fa_index + 32-i 
+            mul[i] = fa.s[previous_row_fa_index]
+        }
+        
+        // Row 31 (MSB out)
+        fa.a[495] = a[0] & b[31] 
+        fa.b[495] = fa.s[494]
+        fa.cin[495] = 0
+        mul[31] = fa.s[495]
+        */
+
+        // Utilizing built-in operator to optimize FPGA resource utilization 
+        // and prevent routing delays for the larger project.
+        mul = a * b
+    }
+}
