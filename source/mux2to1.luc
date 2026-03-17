@@ -1,0 +1,17 @@
+module mux2to1 (
+    input data0,
+    input data1,
+    input s,
+    output y
+) {
+    always {
+        case(s){    
+            1:
+                y = data1
+                
+            default:
+                y = data0
+        }
+        
+    }
+    }

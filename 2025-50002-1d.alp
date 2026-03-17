@@ -100,6 +100,24 @@
                     "type": "DiskFile",
                     "path": "source/testbench_adder.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/compare.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/mux4to1.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/mux2to1.luc"
+                }
             }
         ],
         "constraintFiles": [
