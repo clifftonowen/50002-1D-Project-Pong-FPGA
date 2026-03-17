@@ -94,6 +94,12 @@
                     "type": "DiskFile",
                     "path": "source/rca.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_adder.luc"
+                }
             }
         ],
         "constraintFiles": [
