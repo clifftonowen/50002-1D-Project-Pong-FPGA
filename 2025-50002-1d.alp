@@ -118,6 +118,12 @@
                     "type": "DiskFile",
                     "path": "source/mux2to1.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_compare.luc"
+                }
             }
         ],
         "constraintFiles": [
