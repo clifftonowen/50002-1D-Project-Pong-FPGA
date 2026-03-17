@@ -4,30 +4,31 @@ module compare (
     input v,
     input n,
     output cmp
-) {
+  ) {
+  
+  // Logic gates for the MUX inputs as per the schematic
+  sig xor_nv;
+  sig or_z_xor;
+  
+  // Instantiate the 4-to-1 MUX
+  mux4to1 mux;
 
-    sig xor_nv
-    sig or_z_xor
-
-    mux4to1 mux
-
-    always {
-        // N XOR V calculates A < B (True if sign and overflow flags mismatch)
-        xor_nv = n ^ v
-        
-        // Z OR (N XOR V) calculates A <= B
-        or_z_xor = z | xor_nv
-        
-        // Map the computed comparison conditions to multiplexer data inputs
-        mux.data0 = 0          // Unused default state
-        mux.data1 = z          // CMPEQ (A == B)
-        mux.data2 = xor_nv     // CMPLT (A < B)
-        mux.data3 = or_z_xor   // CMPLE (A <= B)
-        
-        // ALUFN[2:1] selects the specific comparison operation
-        mux.s0 = alufn[1]
-        mux.s1 = alufn[2]
-        
-        cmp = mux.y
-    }
+  always {
+    // Schematic Logic
+    xor_nv = n ^ v;          // XOR gate for A < B
+    or_z_xor = z | xor_nv;   // OR gate for A <= B
+    
+    // Connect to your MUX
+    mux.in[0] = 0;           // Input 0: Unused (x)
+    mux.in[1] = z;           // Input 1: A = B
+    mux.in[2] = xor_nv;      // Input 2: A < B
+    mux.in[3] = or_z_xor;    // Input 3: A <= B
+    
+    // Select signals (ALUFN[1] is S0, ALUFN[2] is S1)
+    mux.s0 = alufn[1];
+    mux.s1 = alufn[2];
+    
+    // Final output: bit 0 is the MUX result, others are 0
+    cmp = mux.y
+  }
 }

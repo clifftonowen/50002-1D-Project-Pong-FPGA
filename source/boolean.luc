@@ -3,23 +3,18 @@ module boolean (
     input a[32],
     input b[32],
     output bool[32]
-) {
+  ) {
 
-    // Array of 32 multiplexers to process each bit independently
-    mux4to1 mux32[32]
+  // Instantiate 32 copies of your 4-to-1 MUX
+  mux4to1 mux32[32];
 
-    always {
-        // Inputs A and B act as selectors for the boolean truth table
-        mux32.s0 = a 
-        mux32.s1 = b 
-  
-        // ALUFN[3:0] defines the specific boolean operation (AND, OR, XOR, etc.)
-        // Replicating these bits 32 times feeds the target truth table into all MUXes
-        mux32.data0 = 32x{alufn[0]}
-        mux32.data1 = 32x{alufn[1]}
-        mux32.data2 = 32x{alufn[2]}
-        mux32.data3 = 32x{alufn[3]}
-        
-        bool = mux32.y
-    }
+  always {
+   
+    mux32.s0 = a; 
+    mux32.s1 = b; 
+ 
+    mux32.in = 32x{{alufn[3:0]}};
+   
+    bool = mux32.y;
+  }
 }

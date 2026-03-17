@@ -8,7 +8,7 @@ module x_bit_left_shifter #(
     output out[SIZE]
 ) {
 
-    mux2 shift_unit[SIZE]
+    mux2to1 shift_unit[SIZE]
     
     // Signal to hold the statically shifted version of input A
     sig shifted_bits[SIZE] 
