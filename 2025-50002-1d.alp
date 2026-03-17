@@ -178,6 +178,12 @@
                     "type": "DiskFile",
                     "path": "source/multiplier.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_multiplier.luc"
+                }
             }
         ],
         "constraintFiles": [
