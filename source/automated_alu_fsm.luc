@@ -1,0 +1,91 @@
+module automated_alu_fsm (
+    input clk,  
+    input rst,  
+    input slowclk, 
+    input start_press, 
+    input equal,
+    input last_index,
+    output index_load_zero, 
+    output index_inc,
+    output sample_enable, 
+    output running,
+    output error, 
+    output state_debug[8] 
+) { 
+    
+    enum States {
+        IDLE, 
+        INIT, 
+        INC,
+        WAIT_1, 
+        WAIT_2, 
+        CHECK,
+        HALT_ERROR
+    }
+    
+    // State register initialized to IDLE
+    dff states[$width(States)](#INIT(States.IDLE), .clk(clk), .rst(rst))
+    
+    sig slowclk_edge_rise
+    sig start_press_edge_rise
+    
+    // Edge detectors to convert level signals into single-cycle pulses
+    edge_detector slowclk_edge(#RISE(1), #FALL(0), .clk(clk), .in(slowclk))
+    edge_detector start_press_edge(#RISE(1), #FALL(0), .clk(clk), .in(start_press))
+    
+    always {
+        // Default control signal assignments
+        running = 0
+        sample_enable = 0
+        index_inc = 0
+        index_load_zero = 0
+        error = 0
+        state_debug = 0
+        
+        // Default register behavior: maintain current state
+        states.d = states.q 
+        
+        slowclk_edge_rise = slowclk_edge.out
+        start_press_edge_rise = start_press_edge.out
+        
+        // FSM State Transitions and Output Logic
+        case (states.q) {
+            States.IDLE:
+                state_debug = 8h1
+                if (start_press_edge_rise) states.d = States.INIT
+                
+            States.INIT:
+                index_load_zero = 1
+                states.d = States.WAIT_1
+                
+            States.WAIT_1:
+                running = 1
+                sample_enable = 1
+                states.d = States.WAIT_2
+                
+            States.WAIT_2:
+                running = 1
+                sample_enable = 1
+                states.d = States.CHECK
+                
+            States.CHECK:
+                state_debug = 8h2
+                running = 1
+                
+                // Transition depends on the slow clock to make test progression human-visible
+                if (slowclk_edge_rise & equal & ~last_index) states.d = States.INC
+                else if (slowclk_edge_rise & ~equal) states.d = States.HALT_ERROR
+                else if (slowclk_edge_rise & equal & last_index) states.d = States.IDLE
+             
+            States.INC:
+                index_inc = 1
+                running = 1
+                states.d = States.WAIT_1
+                
+            States.HALT_ERROR:
+                state_debug = 8h3
+                error = 1
+                if (start_press_edge_rise) states.d = States.INIT
+        }
+    }
+}

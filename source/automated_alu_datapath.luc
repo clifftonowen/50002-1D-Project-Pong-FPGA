@@ -1,0 +1,61 @@
+module automated_alu_datapath (
+    input clk,  
+    input rst,  
+    input index_inc,
+    input index_load_zero,
+    input force_error,
+    output index[8], 
+    output last_index,
+    output equal,
+    output alu_out[32],    
+    output expected_out[32] 
+) {
+    
+    const NUM_TEST_CASES = 64 
+    
+    // Keeps track of which test case we are currently running
+    dff test_index[$clog2(NUM_TEST_CASES)](#INIT(0), .clk(clk), .rst(rst))
+    
+    // The ROM stores our test values (A, B, ALUFN) and the correct answer
+    alu_test_rom rom(.index(test_index.q))
+    
+    // This is the actual ALU we are testing
+    alu my_alu
+    
+    // We delay the correct answer by 1 clock cycle to stay in sync with the ALU
+    dff pipeline_expected[32](.clk(clk), .rst(rst))
+    
+    sig effective_alu_out[32]
+    
+    always {
+        // Feed test values from the ROM into the ALU
+        my_alu.a = rom.a
+        my_alu.b = rom.b
+        my_alu.alufn = rom.alufn
+        
+        // Handle the counter: either move to the next test or restart at 0
+        index = test_index.q
+        if (index_inc) test_index.d = test_index.q + 1
+        if (index_load_zero) test_index.d = 0
+        
+        // Error simulation: if the switch is ON, we flip the ALU bits to force a "fail"
+        if (force_error) {
+            effective_alu_out = ~my_alu.out 
+        } else {
+            effective_alu_out = my_alu.out
+        }
+        
+        // Save the ROM's answer in the register so it meets the ALU output at the same time
+        pipeline_expected.d = rom.expected_answer
+        
+        // Check if the ALU's output matches the correct answer from the ROM
+        equal = &(effective_alu_out ^~ pipeline_expected.q)
+        
+        // Stop once we hit the end of our test cases (Test Case 39)
+        last_index = &(test_index.q ^~ 6h27)
+        
+        // Send results out to be displayed on the LEDs
+        alu_out = effective_alu_out
+        expected_out = pipeline_expected.q
+    }
+}

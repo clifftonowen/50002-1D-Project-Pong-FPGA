@@ -220,6 +220,30 @@
                     "type": "DiskFile",
                     "path": "source/testbench_alu.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/alu_test_rom.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/automated_alu_datapath.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/automated_alu_fsm.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/automated_alu_tester.luc"
+                }
             }
         ],
         "constraintFiles": [
