@@ -214,6 +214,12 @@
                     "type": "DiskFile",
                     "path": "source/custom_seven_seg.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_alu.luc"
+                }
             }
         ],
         "constraintFiles": [
