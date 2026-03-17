@@ -130,6 +130,12 @@
                     "type": "DiskFile",
                     "path": "source/boolean.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_boolean.luc"
+                }
             }
         ],
         "constraintFiles": [
