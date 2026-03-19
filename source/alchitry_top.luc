@@ -33,6 +33,9 @@ module alchitry_top (
     // Edge detector to trigger counter increments on test index changes
     edge_detector index_edge_detector(#RISE(1), #FALL(1), .clk(clk)) 
     
+    tester_manual_beta tester_manual_beta(.clk(clk), .rst(rst), .io_button(io_button), .io_dip(io_dip), #CLK_FREQ(CLK_FREQ))
+
+    
     always {
         reset_cond.in = ~rst_n
         rst = reset_cond.out
@@ -95,6 +98,9 @@ module alchitry_top (
             alu_auto.force_error = 0
         }
         ========================================================= */
-        
+        io_led = tester_manual_beta.io_led
+        io_segment = tester_manual_beta.io_segment
+        io_select = tester_manual_beta.io_select
+        led = tester_manual_beta.led
     }
 }
