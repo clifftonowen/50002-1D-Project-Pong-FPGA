@@ -35,10 +35,18 @@ module regfile_unit (
         
         // TASK 6
         // RA2SEL mux
-        
+        case (ra2sel){
+            1b0: ra2sel_out = rb
+            1b1: ra2sel_out = rc
+            default: ra2sel_out = rb
+        }
         
         // WASEL mux 
-        
+        case (wasel){
+            0: wasel_out = rc
+            1: wasel_out = 5b11110
+            default: wasel_out = rc
+        }
         
         // connections to regfile memory
         regfile.ra2 = ra2sel_out
@@ -48,10 +56,10 @@ module regfile_unit (
         
         // TASK 8
         // compute z 
-        
+        z = ~|regfile.rd1 //checks if everything is 0
         // TASK 9
         // connect output of RD2 port of regfile_memory as mwd
-        
+        mwd = regfile.rd2
         // output connections
         rd1 = regfile.rd1 
         rd2 = regfile.rd2

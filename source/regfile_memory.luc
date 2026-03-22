@@ -20,10 +20,19 @@ module regfile_memory (
         rd2 = 0 
         // TASK 7 
         // implement two output read ports   
-        
+        rd1 = registers.q[ra1] //ra1 is 5 bit address, Reg[Ra] is 32 bits
+        rd2 = registers.q[ra2]
         // implement one write port 
         // check if(write_en) and that we are not writing to R31 
-        
+        if (wa != 5b11111 && we){
+            registers.d[wa] = wd
+        }
         // always give out 0 if we are reading R31 (from either RA ports)
+        if (ra1 == 5b11111){
+            rd1 = 32h0
+        }
+        if (ra2 == 5b11111){
+            rd2 = 32h0
+        }
     }
 }

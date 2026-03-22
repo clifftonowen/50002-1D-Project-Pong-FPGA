@@ -47,7 +47,7 @@ module control_unit (
     b00000001101010110, // OPCODE 0x25 CMPLT
     b00000001100110110, // OPCODE 0x24 CMPEQ
     b01110000000000010, // OPCODE 0x23 (ILLOP)
-    b00000000000100110, // OPCODE 0x22 MUL
+    b01110000000000010, // OPCODE 0x22 MUL (Acting as ILLOP)
     b00000000000010110, // OPCODE 0x21 SUB
     b00000000000000110, // OPCODE 0x20 ADD
     b00001000110101010, // OPCODE 0x1F LDR
@@ -107,14 +107,26 @@ module control_unit (
     
     // Task 10
     // PCSEL for BNE/BEQ
-
+    if (opcode == 6b011101 && z == 1){ //BEQ
+       pcsel = 3b001
+       } else if (opcode == 6b011110 && z == 0){ //BNE
+       pcsel = 3b001
+      } 
         
         
     // Task 11
     // IRQ handling
     // IRQ can happen only in user mode (ia31 is 0)
     // If IRQ happens during kernel mode, it will not be serviced until we return to user mode
-
+    if (irq_sampler.q & slowclk & ~ia31){
+        pcsel = 3b100
+        wasel = 1b1
+        werf = 1b1
+        wdsel = 2b00
+        wr = 1b0
+            
+        irq_sampler.d = 0 // The inverter in schematic diagram
+        }
         
     
     // force wr = 0 when reset == 1 

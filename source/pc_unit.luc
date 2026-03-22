@@ -31,18 +31,37 @@ module pc_unit (
         
         // TASK 4
         // shift-and-add pc by 4
-
-        
+        pc_4sxtc32_sig = pc_4raw + (4* c{16x{id[15]}, id[15:0]})
+        pc_4sxtc_sig = c{pc.q[31], pc_4sxtc32_sig[30:0]}
         
         // TASK 1 
         // PCSEL mux 
-
+        case (pcsel){
+          // consider all cases of pcsel signals 
+          // for JMP, make sure to compute the supervisor bit properly 
+          // for ILLOP and IRQ handlers, ensure that the supervisor bit is set to 1
+            3b000: pcsel_out_sig = pc_4sig
+            3b001: pcsel_out_sig = pc_4sxtc_sig
+            3b010: pcsel_out_sig = c{pc.q[31] & reg_data_1[31], reg_data_1[30:0]}
+            3b011: pcsel_out_sig = 32h80000004 // illop handler
+            3b100: pcsel_out_sig = 32h80000008 // irq handler
+          default: // just a default case to silence warnings 
+            pcsel_out_sig = pc.q;
+             }
+    
+        // advance the PC only when slowclk is 1 
+        if (slowclk){
+          // set the content of pcreg to be its next value only when slowclk == 1
+            pc.d = c{pcsel_out_sig[31:2], 2b0}
+        }
         // outside the mux: advance the PC only when slowclk is 1 
 
         
         // Task 2
         // RESET mux 
-
+        if (rst){
+            pc.d = 32h80000000
+        }
         
         
         

@@ -9,7 +9,9 @@ output numinstr[10]
     // Driver code, the bottommost instruction is the first instruction
     // CHECKOFF: write your own test instruction fulfilling the requirements written in the lab handout
     const INSTRUCTIONS = {
-        32h77FFFFFF // 0x000 BEQ(R31, 0, R31) 
+        // PC + 8
+        // PC + 4
+        32h77FFFFFF // 0x000 BEQ(R31, 0, R31) PC = 0
     }
     
     const NUM_OF_INSTRUCTIONS = $width(INSTRUCTIONS,0) // compute how many instructions are there

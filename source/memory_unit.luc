@@ -10,7 +10,7 @@ module memory_unit #(
     input waddr[$clog2(WORDS)+2], // byte addressing expected
     input wd[32], // write data
     input we,
-    output mrd[32],
+    output mrd[32], //Equivalent to Mem[EA] in lecture
             
     // for instruction memory 
     input ia[$clog2(WORDS)+2], // byte addressing expected
