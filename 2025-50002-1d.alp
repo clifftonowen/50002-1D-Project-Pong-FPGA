@@ -244,6 +244,12 @@
                     "type": "DiskFile",
                     "path": "source/automated_alu_tester.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/game_fsm.luc"
+                }
             }
         ],
         "constraintFiles": [
