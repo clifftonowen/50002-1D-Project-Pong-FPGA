@@ -31,11 +31,11 @@ testbench testbench_movbalx {
             movbalx.b = TEST_CASES_MOVBALX[i][12:7]
             
             $tick()
-            
+            $print("%d, %b, %d", TEST_CASES_MOVBALX[i][19:13], TEST_CASES_MOVBALX[i][12:7], movbalx.x)
             // Assert that the output matches the expected value
             $assert(movbalx.x == TEST_CASES_MOVBALX[i][6:0])
             
-            $print("PASS absolute test case: %d", i+1)
+            $print("PASS movbalx test case: %d", i+1)
         }
     }
 }

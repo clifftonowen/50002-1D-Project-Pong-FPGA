@@ -5,7 +5,7 @@ module movbalx (
 ) {
     sig ball_dx[3]
     always {
-        ball_dx = b[5:3]
+        ball_dx = b[5:3] // 3 Most significant bits represent dx
         x = $signed(a) + $signed(ball_dx)
     }
 }

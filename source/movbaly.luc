@@ -5,7 +5,7 @@ module movbaly (
 ) {
     sig ball_dy[3]
     always {
-        ball_dy = b[2:0]
+        ball_dy = b[2:0] // 3 Least significant bits represent dy
         y = $signed(a) + $signed(ball_dy)
     }
 }
