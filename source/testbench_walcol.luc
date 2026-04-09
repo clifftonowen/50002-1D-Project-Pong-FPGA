@@ -1,0 +1,31 @@
+testbench testbench_walcol {
+    walcol walcol_unit
+    const TEST_CASES_WALCOL = $reverse({
+        // [5:3] is dx, [2:0] is dy
+        // 1. bounce (1, 2)
+        c{6b001010, 6b001110}, 
+        // 2. bounce (1, -2)
+        c{6b001110, 6b001010}, 
+        // 3. bounce (-2, 1)
+        c{6b110001, 6b110111}, 
+        // 4. bounce (-2, -1)
+        c{6b110111, 6b110001}, 
+        // 5. bounce (1, 1)
+        c{6b001001, 6b001111}, 
+        // 6. bounce (-1, -1)
+        c{6b111111, 6b111001}, 
+        // 7. bounce (-1, 2)
+        c{6b111010, 6b111110}, 
+        // 8. bounce (-1, -2)
+        c{6b111110, 6b111010} 
+    })
+    
+    test adderTest {  
+        repeat(i, 8){
+            walcol_unit.a = TEST_CASES_WALCOL[i][11:6]
+            $tick()
+            $assert(walcol_unit.out == TEST_CASES_WALCOL[i][5:0])
+            $print("PASS test case: %d", i+1)
+        }
+    }
+}
