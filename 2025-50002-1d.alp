@@ -98,12 +98,6 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/testbench_adder.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/compare.luc"
                 }
             },
@@ -122,19 +116,7 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/testbench_compare.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/boolean.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/testbench_boolean.luc"
                 }
             },
             {
@@ -164,19 +146,7 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/testbench_shifter.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/multiplier.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/testbench_multiplier.luc"
                 }
             },
             {
@@ -188,19 +158,7 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/testbench_absolute.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/alu.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/tester_manual_alu.luc"
                 }
             },
             {
@@ -218,31 +176,7 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/testbench_alu.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/alu_test_rom.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/automated_alu_datapath.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/automated_alu_fsm.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/automated_alu_tester.luc"
                 }
             },
             {
@@ -261,24 +195,6 @@
                 "file": {
                     "type": "DiskFile",
                     "path": "source/instruction_rom.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/memory_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/motherboard.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/pc_unit.luc"
                 }
             },
             {
@@ -308,31 +224,7 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/test_beta_cpu.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/test_control_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/test_pc_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/test_regfile_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/test_manual_beta.luc"
                 }
             }
         ],

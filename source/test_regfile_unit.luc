@@ -13,9 +13,7 @@ testbench test_regfile_unit {
     sig ra[5]
     sig rb[5]
     sig rc[5]
-    sig wasel
-    sig ra2sel
-    sig werf
+    sig we
     sig wdsel_out[32]
     
     regfile_unit regfile_unit(
@@ -25,22 +23,18 @@ testbench test_regfile_unit {
         .ra(ra),
         .rb(rb),
         .rc(rc),
-        .wasel(wasel),
-        .ra2sel(ra2sel),
-        .werf(werf),
+        .we(we),
         .wdsel_out(wdsel_out))
     
     test regfileUnitTest {
         slowclk = 1
         rst = 0
         clk = 0
-        wasel = 0
-        ra2sel = 0
         ra = 0
         rb = 0
         
         // test write to R0
-        werf = 1
+        we = 1
         wdsel_out = 32hF
         rc = 0
         $tick_clock()
@@ -51,7 +45,7 @@ testbench test_regfile_unit {
         $print("PASS: test write to R0")
         
         // test write to R0
-        werf = 1
+        we = 1
         wdsel_out = 32hFF
         ra = 5d15 
         rb = 5d15
@@ -75,7 +69,7 @@ testbench test_regfile_unit {
         $print("PASS: test write to R31")
         
         // test write to R0 without werf
-        werf = 0
+        we = 0
         wdsel_out = 32hFF
         rc = 5d0
         ra = 5d0
@@ -88,8 +82,7 @@ testbench test_regfile_unit {
         $print("PASS: test write to R0 without werf retains old value")
         
         // test write to XP (R30)
-        wasel = 1
-        werf = 1
+        we = 1
         wdsel_out = 32hBEEF
         rc = 5d0
         ra = 5d30
@@ -102,8 +95,7 @@ testbench test_regfile_unit {
         $print("PASS: test write to XP with wasel 1")
         
         // test rd2 from ra2sel
-        ra2sel = 1
-        werf = 0
+        we = 0
         rc = 5d0
         rb = 5d30
         ra = 5d30
@@ -116,7 +108,7 @@ testbench test_regfile_unit {
         
         // test reset
         rst = 1
-        werf = 1
+        we = 1
         wdsel_out = 32hBEEF
         ra = 5d0
         rb = 5d30
