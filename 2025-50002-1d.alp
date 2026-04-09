@@ -286,6 +286,24 @@
                     "type": "DiskFile",
                     "path": "source/testbench_movbal.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/negate.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_negate.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_walcol.luc"
+                }
             }
         ],
         "constraintFiles": [
