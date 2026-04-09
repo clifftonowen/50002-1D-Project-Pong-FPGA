@@ -1,9 +1,11 @@
 module movbaly (
-    input clk,  // clock
-    input rst,  // reset
-    output out
+    input a[6], 
+    input b[6], 
+    output y[6]
 ) {
+    sig ball_dy[3]
     always {
-        out = 0
+        ball_dy = b[2:0]
+        y = $signed(a) + $signed(ball_dy)
     }
 }
