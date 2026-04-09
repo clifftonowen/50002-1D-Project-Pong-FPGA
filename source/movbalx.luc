@@ -1,9 +1,11 @@
 module movbalx (
-    input clk,  // clock
-    input rst,  // reset
-    output out
+    input a[7], 
+    input b[6], 
+    output x[7]
 ) {
+    sig ball_dx[3]
     always {
-        out = 0
+        ball_dx = b[5:3]
+        x = $signed(a) + $signed(ball_dx)
     }
 }
