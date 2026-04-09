@@ -1,7 +1,7 @@
 module movbalx (
-    input a[7], 
-    input b[6], 
-    output x[7]
+    input a[7],  // signed 7-bit ball_x
+    input b[6],  // 6-bit ball_dx_dy ([5:3]: dx, [2:0] LSB: dy)
+    output x[7]  // signed 7-bit updated ball_x
 ) {
     sig ball_dx[3]
     always {
