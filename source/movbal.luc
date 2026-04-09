@@ -1,0 +1,27 @@
+module movbal (
+    input alufn[6],
+    input a[7],  // signed 7-bit ball_x/ball_y
+    input b[6],  // 6-bit ball_dx_dy ([5:3]: dx, [2:0] LSB: dy)
+    output out[7]  // signed 7-bit updated ball_x/ball_y
+) {
+    sig ball_delta[7]
+    adder adder_unit(#SIZE(7))
+    
+    always {
+        // Initialize ball_delta for x or y ball movement
+        // 7 bits SEXT of 3 LSB unless overriden
+        ball_delta = c{ 4x{b[5]}, b[5:3] } 
+        if (alufn[2]) {
+            // MOVBALY operation
+            // Override with 7 bits SEXT of 3 MSB
+            ball_delta = c{ 4x{b[2]}, b[2:0] } 
+        }
+        
+        // Feed adder_unit inputs
+        adder_unit.a = a
+        adder_unit.b = ball_delta
+        adder_unit.alufn0 = 0
+        
+        out = adder_unit.s
+    }
+}

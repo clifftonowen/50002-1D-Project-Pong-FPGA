@@ -278,13 +278,13 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/movbalx.luc"
+                    "path": "source/movbal.luc"
                 }
             },
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/movbaly.luc"
+                    "path": "source/testbench_movbal.luc"
                 }
             }
         ],
