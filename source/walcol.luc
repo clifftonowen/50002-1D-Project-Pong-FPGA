@@ -1,0 +1,12 @@
+module walcol (
+    input a[6],    // 6-bit ball_dx_dy ([5:3]: dx, [2:0] LSB: dy)
+    output out[6]  // 6-bit ball_dx_dy ([5:3]: dx, [2:0] LSB: dy)
+) {
+    negate negate_unit(#SIZE(3))
+    always {
+        // negate only ball_dy
+        negate_unit.a = a[2:0]
+        // concatenate origin ball_dx and modified ball_dy
+        out = c{a[5:3], negate_unit.out}
+    }
+}

@@ -1,0 +1,28 @@
+module negate #(
+    SIZE = 32 : SIZE > 1
+)(
+    input a[SIZE],
+    output out[SIZE]
+) {
+    
+    adder my_adder(#SIZE(SIZE))
+    
+    sig inv_a[SIZE]
+
+    always {
+        // Bitwise inversion of input A
+        inv_a = ~a        
+        
+        // To compute 2's complement (~A + 1) using the existing adder architecture:
+        // 1. Feed inverted A into port A
+        // 2. Feed SIZEx{1b1} (-1) into port B
+        // 3. Set alufn0 = 1 (Subtraction Mode)
+        // The adder internally inverts port B to 0 and sets carry-in to 1.
+        // Equation: ~A + 0 + 1 = -A
+        my_adder.a = inv_a
+        my_adder.b = SIZEx{1b1}
+        my_adder.alufn0 = 1   
+        
+        out = my_adder.s
+    }
+}

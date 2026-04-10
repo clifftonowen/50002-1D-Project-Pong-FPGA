@@ -1,11 +1,11 @@
-testbench testbench_absolute {
-    absolute_op absolute_op // Instantiate your absolute module
+testbench testbench_negate {
+    negate negate_unit // Instantiate negate module
     
     const TEST_CASES_ABS = $reverse({
         // Format: c{Input A (32 bits), Expected Out (32 bits)}
         
-        // 1. Positive stays positive
-        c{32d10,          32d10},
+        // 1. Positive becomes negative
+        c{32d10,         -32d10},
         
         // 2. Negative becomes positive
         c{-32d5,          32d5},
@@ -20,21 +20,21 @@ testbench testbench_absolute {
         c{32hFFFFFFFF,    32d1},
         
         // 6. Max negative edge case
-        c{32h80000000,    32h80000000}
+        c{32h80000000,   -32h80000000}
     })
     
-    test absoluteTest {  
+    test negateTest {  
         // 6 test cases
         repeat(i, 6){
             // Slice the 64-bit constant: [63:32] is Input A, [31:0] is Expected S
-            absolute_op.a = TEST_CASES_ABS[i][63:32]
+            negate_unit.a = TEST_CASES_ABS[i][63:32]
             
             $tick()
             
             // Assert that the output matches the expected value
-            $assert(absolute_op.out == TEST_CASES_ABS[i][31:0])
+            $assert(negate_unit.out == TEST_CASES_ABS[i][31:0])
             
-            $print("PASS absolute test case: %d", i+1)
+            $print("PASS negate test case: %d", i+1)
         }
     }
 }

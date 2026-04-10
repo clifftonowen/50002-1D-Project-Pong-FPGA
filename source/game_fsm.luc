@@ -1,0 +1,858 @@
+module game_fsm (
+    input clk,  // clock
+    input rst,  // reset
+    input start_button,
+    input slowclk_edge, // Slow clk for 1 game tick
+    input p1_button_up, 
+    input p1_button_down,
+    input p2_button_up, 
+    input p2_button_down,
+    input regfile_rd2[32], // Direct rd2 connection from regfile
+    output alufn[6],
+    output asel[4],
+    output bsel[4], 
+    output regfile_wa[4],
+    output regfile_ra1[4],
+    output regfile_ra2[4],
+    output regfile_we, 
+    output alu_wdsel
+) {
+    enum GameStates {
+        IDLE, 
+        // Game Initialization
+        INIT_SCORE_P1, 
+        INIT_SCORE_P2, 
+        INIT_BALL_X, 
+        INIT_BALL_Y, 
+        INIT_BALL_DIRECTION, 
+        INIT_PADDLE1_Y, 
+        INIT_PADDLE2_Y, 
+        INIT_BALL_BUFFER, 
+        WAIT_SLOWCLK, 
+        // Check scoring and wins
+        CHECK_WINCON_P1, 
+        BRANCH_WINCON_P1, 
+        UPDATE_SCORE_P1, 
+        CHECK_SCORE_P1, 
+        BRANCH_SCORE_P1, 
+        WIN_P1, 
+        CHECK_WINCON_P2, 
+        BRANCH_WINCON_P2, 
+        UPDATE_SCORE_P2,
+        CHECK_SCORE_P2,
+        BRANCH_SCORE_P2,
+        WIN_P2,
+        // Buffer management
+        BRANCH_BUFFER,
+        RESET_BUFFER,
+        // Check ball x paddle1 collision
+        CHECK_PADDLE1_LBOUNDCOL,
+        BRANCH_PADDLE1_LBOUNDCOL,
+        CHECK_PADDLE1_RBOUNDCOL,
+        BRANCH_PADDLE1_RBOUNDCOL,
+        CHECK_PADDLE1_LOBOUNDCOL,
+        BRANCH_PADDLE1_LOBOUNDCOL,
+        COMPUTE_PADDLE1_UPBOUND,
+        CHECK_PADDLE1_UPBOUNDCOL,
+        BRANCH_PADDLE1_UPBOUNDCOL,
+        CHECK_PADDLE1_STATE,
+        // Check ball x paddle2 collision
+        CHECK_PADDLE2_LBOUNDCOL,
+        BRANCH_PADDLE2_LBOUNDCOL,
+        CHECK_PADDLE2_RBOUNDCOL,
+        BRANCH_PADDLE2_RBOUNDCOL,
+        CHECK_PADDLE2_LOBOUNDCOL,
+        BRANCH_PADDLE2_LOBOUNDCOL,
+        COMPUTE_PADDLE2_UPBOUND,
+        CHECK_PADDLE2_UPBOUNDCOL,
+        BRANCH_PADDLE2_UPBOUNDCOL,
+        CHECK_PADDLE2_STATE,
+        // Calculate post-paddle collision ball angle
+        PADDLE_DOWN,
+        PADDLE_UP,
+        PADDLE_STATIONARY,
+        PADDLE_ULTI,
+        ULTI_UPDATEPOS,
+        SET_BUFFER,
+        // Calculate post-wall collision ball angle
+        CHECK_WALLCOL_TOP,
+        BRANCH_WALLCOL_TOP,
+        CHECK_WALLCOL_BOT,
+        BRANCH_WALLCOL_BOT,
+        WALL_COL,
+        // Update ball position
+        UPDATE_BALL_X,
+        UPDATE_BALL_Y,
+        // Move paddle1
+        CHECK_PADDLE1_BUTTONS,
+        CHECK_PADDLE1_LOBOUND,
+        BRANCH_PADDLE1_LOBOUND,
+        PADDLE1_Y_SUB,
+        CHECK_PADDLE1_UPBOUND,
+        BRANCH_PADDLE1_UPBOUND,
+        PADDLE1_Y_ADD,
+        // Move paddle2
+        CHECK_PADDLE2_BUTTONS,
+        CHECK_PADDLE2_LOBOUND,
+        BRANCH_PADDLE2_LOBOUND,
+        PADDLE2_Y_SUB,
+        CHECK_PADDLE2_UPBOUND,
+        BRANCH_PADDLE2_UPBOUND,
+        PADDLE2_Y_ADD,
+        
+        CHECK_RESET
+    }
+    
+    dff game_fsm[$width(GameStates)](#INIT(GameStates.IDLE), .clk(clk), .rst(rst))
+    
+    always {
+        // Default values unless overriden
+        alufn = 6b0
+        asel = 4b0
+        bsel = 4b0
+        regfile_wa = 4b0
+        regfile_ra1 = 4b0
+        regfile_ra2 = 4b0
+        regfile_we = 1b0
+        alu_wdsel = 1b0
+        
+        game_fsm.d = game_fsm.q
+        
+        if(rst) {
+            game_fsm.d = GameStates.IDLE
+        } 
+        else {
+            case(game_fsm.q) {
+                GameStates.IDLE:
+                    // Wait for start button press
+                    if (start_button) {
+                        game_fsm.d = GameStates.INIT_SCORE_P1
+                    }
+                    
+                GameStates.INIT_SCORE_P1:
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h0 // Write to R0 (p1_score)
+                    alu_wdsel = 1b1 // Write constant d0
+                    game_fsm.d = GameStates.INIT_SCORE_P2
+                    
+                GameStates.INIT_SCORE_P2:
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h1 // Write to R1 (p2_score)
+                    alu_wdsel = 1b1 // Write constant d0
+                    game_fsm.d = GameStates.INIT_SCORE_P2
+                    
+                GameStates.INIT_BALL_X:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h1 // Constant d0
+                    bsel = 4h8 // Constant d16
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h4 // Write to R4 (ball_x)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.INIT_BALL_Y
+                    
+                GameStates.INIT_BALL_Y:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h5 // Constant d4
+                    bsel = 4h5 // Constant d4
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h5 // Write to R5 (ball_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.INIT_BALL_DIRECTION
+                    
+                GameStates.INIT_BALL_DIRECTION:
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
+                    alu_wdsel = 1b1 // Write constant d0
+                    game_fsm.d = GameStates.INIT_PADDLE1_Y
+                    
+                GameStates.INIT_PADDLE1_Y:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h1 // Constant d0
+                    bsel = 4h6 // Constant d5
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h2 // Write to R2 (paddle1_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.INIT_PADDLE2_Y
+                    
+                GameStates.INIT_PADDLE2_Y:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h1 // Constant d0
+                    bsel = 4h6 // Constant d5
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h3 // Write to R3 (paddle2_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.INIT_BALL_BUFFER
+                    
+                GameStates.INIT_BALL_BUFFER:
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h7 // Write to R7 (ball_bffer)
+                    alu_wdsel = 1b1 // Write constant d0
+                    game_fsm.d = GameStates.WAIT_SLOWCLK
+                    
+                GameStates.WAIT_SLOWCLK: 
+                    // Wait for slowclk rising edge
+                    if (slowclk_edge) {
+                        game_fsm.d = GameStates.CHECK_WINCON_P1
+                    }
+                    
+                GameStates.CHECK_WINCON_P1:
+                    // Check if ball_x >= 30
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4hB // Constant d30
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_WINCON_P1
+                    
+                GameStates.BRANCH_WINCON_P1:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // P1 scores
+                        game_fsm.d = GameStates.UPDATE_SCORE_P1
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_WINCON_P2
+                    }
+                    
+                GameStates.UPDATE_SCORE_P1:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h0 // Read from R0 (p1_score)
+                    regfile_wa = 4h0 // Write to R0 (p1_score)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_SCORE_P1
+                    
+                GameStates.CHECK_SCORE_P1:
+                    // Check if p1_score == 5
+                    alufn = 6b110011 // CMPEQ operation
+                    asel = 4h0 // ra1
+                    bsel = 4h6 // Constant d5
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h0 // Read from R0 (p1_score)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_SCORE_P1
+                    
+                GameStates.BRANCH_SCORE_P1:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // P1 wins
+                        game_fsm.d = GameStates.WIN_P1
+                    }
+                    else {
+                        // Start another round
+                        game_fsm.d = GameStates.INIT_BALL_X
+                    }
+                    
+                GameStates.WIN_P1:
+                    // Wait for start button press
+                    if (start_button) {
+                        game_fsm.d = GameStates.IDLE
+                    }
+                    
+                GameStates.CHECK_WINCON_P2:
+                    // Check if ball_x <= 1
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_WINCON_P2
+                    
+                GameStates.BRANCH_WINCON_P2:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // P2 scores
+                        game_fsm.d = GameStates.UPDATE_SCORE_P2
+                    }
+                    else {
+                        game_fsm.d = GameStates.BRANCH_BUFFER
+                    }
+                    
+                GameStates.UPDATE_SCORE_P2:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h1 // Read from R1 (p2_score)
+                    regfile_wa = 4h1 // Write to R1 (p2_score)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_SCORE_P2
+                    
+                GameStates.CHECK_SCORE_P2:
+                    // Check if p2_score == 5
+                    alufn = 6b110011 // CMPEQ operation
+                    asel = 4h0 // ra1
+                    bsel = 4h6 // Constant d5
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h1 // Read from R1 (p2_score)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_SCORE_P2
+                    
+                GameStates.BRANCH_SCORE_P2:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // P2 wins
+                        game_fsm.d = GameStates.WIN_P2
+                    }
+                    else {
+                        // Start another round
+                        game_fsm.d = GameStates.INIT_BALL_X
+                    }
+                    
+                GameStates.WIN_P2:
+                    // Wait for start button press
+                    if (start_button) {
+                        game_fsm.d = GameStates.IDLE
+                    }
+                    
+                GameStates.BRANCH_BUFFER:
+                    regfile_ra2 = 4h7 // Read from R7 (ball_buffer)
+                    if (regfile_rd2) {
+                        // Ball was buffered, reset the buffer
+                        game_fsm.d = GameStates.RESET_BUFFER
+                    }
+                    else {
+                        // Ball is not buffered, bounce if collision with paddles
+                        game_fsm.d = GameStates.CHECK_PADDLE1_LBOUNDCOL
+                    }
+                    
+                GameStates.RESET_BUFFER:
+                    alufn = 6b000001 // SUB operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h7 // Read from R7 (ball_buffer)
+                    regfile_wa = 4h7 // Write to R7 (ball_buffer)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_WALLCOL_TOP
+                    
+                GameStates.CHECK_PADDLE1_LBOUNDCOL:
+                    // Check if ball_x >= 2
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h3 // Constant d2
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE1_LBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE1_LBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle1 left collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE1_RBOUNDCOL
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LBOUNDCOL
+                    }
+                    
+                GameStates.CHECK_PADDLE1_RBOUNDCOL:
+                    // Check if ball_x <= 3
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h4 // Constant d3
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE1_RBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE1_RBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle1 right collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE1_LOBOUNDCOL
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LBOUNDCOL
+                    }
+                    
+                GameStates.CHECK_PADDLE1_LOBOUNDCOL:
+                    // Check if ball_y >= paddle1_y
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
+                    regfile_ra2 = 4h5 // Read from R5 (ball_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE1_LOBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE1_LOBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle1 lower collision boundary
+                        game_fsm.d = GameStates.COMPUTE_PADDLE1_UPBOUND
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LBOUNDCOL
+                    }
+                    
+                GameStates.COMPUTE_PADDLE1_UPBOUND:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h5 // Constant d4
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_PADDLE1_UPBOUNDCOL
+                    
+                GameStates.CHECK_PADDLE1_UPBOUNDCOL:
+                    // Check if ball_y <= paddle1_upbound
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h5 // Read from R5 (ball_y)
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE1_UPBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE1_UPBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle1 upper collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE1_STATE
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LBOUNDCOL
+                    }
+                    
+                GameStates.CHECK_PADDLE1_STATE:
+                    if (p1_button_up & p1_button_down) {
+                        // Paddle1 ultimate
+                        game_fsm.d = GameStates.PADDLE_ULTI
+                    }
+                    if (p1_button_up & ~p1_button_down) {
+                        // Paddle 1 upwards
+                        game_fsm.d = GameStates.PADDLE_UP
+                    }
+                    if (~p1_button_up & p1_button_down) {
+                        // Paddle 1 downwards
+                        game_fsm.d = GameStates.PADDLE_DOWN
+                    }
+                    if (~p1_button_up & ~p1_button_down) {
+                        // Paddle 1 stationary
+                        game_fsm.d = GameStates.PADDLE_STATIONARY
+                    }
+                    
+                GameStates.CHECK_PADDLE2_LBOUNDCOL:
+                    // Check if ball_x >= 28
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h9 // Constant d28
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE2_LBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE2_LBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle2 left collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE2_RBOUNDCOL
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_WALLCOL_TOP
+                    }
+                    
+                GameStates.CHECK_PADDLE2_RBOUNDCOL:
+                    // Check if ball_x <= 29
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4hA // Constant d29
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE2_RBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE2_RBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle2 right collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LOBOUNDCOL
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_WALLCOL_TOP
+                    }
+                    
+                GameStates.CHECK_PADDLE2_LOBOUNDCOL:
+                    // Check if ball_x <= 29
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
+                    regfile_ra2 = 4h5 // Read from R5 (ball_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE2_LOBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE2_LOBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle2 lower collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE2_UPBOUNDCOL
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_WALLCOL_TOP
+                    }
+                    
+                GameStates.COMPUTE_PADDLE2_UPBOUND:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h5 // Constant d4
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_PADDLE2_UPBOUNDCOL
+                    
+                GameStates.CHECK_PADDLE2_UPBOUNDCOL:
+                    // Check if ball_y <= paddle2_upbound
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h5 // Read from R5 (ball_y)
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE2_UPBOUNDCOL
+                    
+                GameStates.BRANCH_PADDLE2_UPBOUNDCOL:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle2 upper collision boundary
+                        game_fsm.d = GameStates.CHECK_PADDLE2_STATE
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_WALLCOL_TOP
+                    }
+                    
+                GameStates.CHECK_PADDLE2_STATE:
+                    if (p2_button_up & p2_button_down) {
+                        // Paddle1 ultimate
+                        game_fsm.d = GameStates.PADDLE_ULTI
+                    }
+                    if (p2_button_up & ~p2_button_down) {
+                        // Paddle 1 upwards
+                        game_fsm.d = GameStates.PADDLE_UP
+                    }
+                    if (~p2_button_up & p2_button_down) {
+                        // Paddle 1 downwards
+                        game_fsm.d = GameStates.PADDLE_DOWN
+                    }
+                    if (~p2_button_up & ~p2_button_down) {
+                        // Paddle 1 stationary
+                        game_fsm.d = GameStates.PADDLE_STATIONARY
+                    }
+                    
+                GameStates.PADDLE_DOWN:
+                    alufn = 6b001011 // PADCOLD operation
+                    asel = 4h0 // ra1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.SET_BUFFER
+                    
+                GameStates.PADDLE_UP:
+                    alufn = 6b001010 // PADCOLU operation
+                    asel = 4h0 // ra1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.SET_BUFFER
+                    
+                GameStates.PADDLE_STATIONARY:
+                    alufn = 6b001001 // PADCOLS operation
+                    asel = 4h0 // ra1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.SET_BUFFER
+                    
+                GameStates.PADDLE_ULTI:
+                    alufn = 6b001001 // PADCOLS operation
+                    asel = 4h0 // ra1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.ULTI_UPDATEPOS
+                    
+                GameStates.ULTI_UPDATEPOS:
+                    // Set ball_x to 16
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h8 // Constant d16
+                    bsel = 4h1 // Constant d0
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h4 // Write to R4 (ball_x)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.SET_BUFFER
+                    
+                GameStates.SET_BUFFER:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h7 // Read from R7 (ball_buffer)
+                    regfile_wa = 4h7 // Write to R7 (ball_buffer)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_WALLCOL_TOP
+                    
+                GameStates.CHECK_WALLCOL_TOP:
+                    // Check if ball_y >= 15
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4hC // Constant d15
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h5 // Read from R5 (ball_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_WALLCOL_TOP
+                    
+                GameStates.BRANCH_WALLCOL_TOP:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball collision with top wall
+                        game_fsm.d = GameStates.WALL_COL
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_WALLCOL_BOT
+                    }
+                    
+                GameStates.CHECK_WALLCOL_BOT:
+                    // Check if ball_y <= 0
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h1 // Constant d0
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h5 // Read from R5 (ball_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_WALLCOL_BOT
+                    
+                GameStates.BRANCH_WALLCOL_BOT:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball collision with bottom wall
+                        game_fsm.d = GameStates.WALL_COL
+                    }
+                    else {
+                        game_fsm.d = GameStates.UPDATE_BALL_X
+                    }
+                    
+                GameStates.WALL_COL:
+                    alufn = 6b001000 // WALCOL operation
+                    asel = 4h0 // ra1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h6 // Read from R6 (ball_dx_dy)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.UPDATE_BALL_X
+                    
+                GameStates.UPDATE_BALL_X:
+                    alufn = 6b001100 // MOVBALX operation
+                    asel = 4h0 // ra1
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h4 // Read from R4 (ball_x)
+                    regfile_ra2 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h4 // Write to R4 (ball_x)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.UPDATE_BALL_Y
+                    
+                GameStates.UPDATE_BALL_Y:
+                    alufn = 6b001101 // MOVBALY operation
+                    asel = 4h0 // ra1
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h5 // Read from R5 (ball_y)
+                    regfile_ra2 = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h5 // Write to R5 (ball_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.UPDATE_BALL_Y
+                
+                GameStates.CHECK_PADDLE1_BUTTONS:
+                    if (~p1_button_up & p1_button_down) {
+                        // P1 press ONLY down button
+                        game_fsm.d = GameStates.CHECK_PADDLE1_LOBOUND
+                    }
+                    if (p1_button_up & ~p1_button_down) {
+                        // P1 press ONLY up button
+                        game_fsm.d = GameStates.CHECK_PADDLE1_UPBOUND
+                    }
+                    if (~(p1_button_up ^ p1_button_down)) {
+                        // P1 either press both buttons or none
+                        game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    }
+                    
+                GameStates.CHECK_PADDLE1_LOBOUND:
+                    // Check if paddle1_y > 0
+                    alufn = 6b110101 // CMPLT operation
+                    asel = 4h1 // Constant d0
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h2 // Read from R2 (paddle1_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE1_LOBOUND
+                    
+                GameStates.BRANCH_PADDLE1_LOBOUND:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // paddle1 can move down
+                        game_fsm.d = GameStates.PADDLE1_Y_SUB
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    }
+                    
+                GameStates.PADDLE1_Y_SUB:
+                    alufn = 6b000001 // SUB operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
+                    regfile_wa = 4h2 // Write to R2 (paddle1_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    
+                GameStates.CHECK_PADDLE1_UPBOUND:
+                    // Check if paddle1_y < 11
+                    alufn = 6b110101 // CMPLT operation
+                    asel = 4h0 // ra1
+                    bsel = 4h7 // Constant d11
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE1_UPBOUND
+                    
+                GameStates.BRANCH_PADDLE1_UPBOUND:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // paddle1 can move up
+                        game_fsm.d = GameStates.PADDLE1_Y_ADD
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    }
+                    
+                GameStates.PADDLE1_Y_ADD:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
+                    regfile_wa = 4h2 // Write to R2 (paddle1_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    
+                GameStates.CHECK_PADDLE2_BUTTONS:
+                    if (~p2_button_up & p2_button_down) {
+                        // P2 press ONLY down button
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LOBOUND
+                    }
+                    if (p2_button_up & ~p2_button_down) {
+                        // P2 press ONLY up button
+                        game_fsm.d = GameStates.CHECK_PADDLE2_UPBOUND
+                    }
+                    if (~(p2_button_up ^ p2_button_down)) {
+                        // P2 either press both buttons or none
+                        game_fsm.d = GameStates.CHECK_RESET
+                    }
+                    
+                GameStates.CHECK_PADDLE2_LOBOUND:
+                    // Check if paddle2_y > 0
+                    alufn = 6b110101 // CMPLT operation
+                    asel = 4h1 // Constant d0
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h3 // Read from R3 (paddle2_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE2_LOBOUND
+                    
+                GameStates.BRANCH_PADDLE2_LOBOUND:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // paddle2 can move down
+                        game_fsm.d = GameStates.PADDLE2_Y_SUB
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_RESET
+                    }
+                    
+                GameStates.PADDLE2_Y_SUB:
+                    alufn = 6b000001 // SUB operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
+                    regfile_wa = 4h3 // Write to R3 (paddle2_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_RESET
+                    
+                GameStates.CHECK_PADDLE2_UPBOUND:
+                    // Check if paddle2_y < 11
+                    alufn = 6b110101 // CMPLT operation
+                    asel = 4h0 // ra1
+                    bsel = 4h7 // Constant d11
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_PADDLE2_UPBOUND
+                    
+                GameStates.BRANCH_PADDLE2_UPBOUND:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // paddle2 can move up
+                        game_fsm.d = GameStates.PADDLE2_Y_ADD
+                    }
+                    else {
+                        game_fsm.d = GameStates.CHECK_RESET
+                    }
+                    
+                GameStates.PADDLE2_Y_ADD:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
+                    regfile_wa = 4h3 // Write to R3 (paddle2_y)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_RESET
+                    
+                GameStates.CHECK_RESET:
+                    if (start_button) {
+                        // Reset the game
+                        game_fsm.d = GameStates.IDLE
+                    }
+                    else {
+                        // Loop game logic
+                        game_fsm.d = GameStates.WAIT_SLOWCLK
+                    }
+            }
+        }
+    }
+}
