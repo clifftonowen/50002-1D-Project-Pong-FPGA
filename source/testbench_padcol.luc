@@ -1,0 +1,94 @@
+testbench testbench_padcol {
+    padcol padcol_unit
+    const TEST_CASES_PADCOLS = $reverse({
+        // [5:3] is dx, [2:0] is dy
+        // 1. bounce (1, 0)
+        c{6b001000, 6b111000}, 
+        // 2. bounce (-1, 0)
+        c{6b111000, 6b001000}, 
+        // 3. bounce (2, 1)
+        c{6b010001, 6b110001}, 
+        // 4. bounce (2, -1)
+        c{6b010111, 6b110111}, 
+        // 5. bounce (-2, 1)
+        c{6b110001, 6b010001}, 
+        // 6. bounce (-2, -1)
+        c{6b110111, 6b010111}, 
+        // 7. bounce (1, 2)
+        c{6b001010, 6b111010}, 
+        // 8. bounce (-1, -2)
+        c{6b111110, 6b001110} 
+    })
+    
+    test padcolsTest { 
+        padcol_unit.alufn10 = 001000
+        repeat(i, 8){
+            padcol_unit.a = TEST_CASES_PADCOLS[i][11:6]
+            $tick()
+            $assert(padcol_unit.out == TEST_CASES_PADCOLS[i][5:0])
+            $print("PASS test case: %d", i+1)
+        }
+    }
+    
+    const TEST_CASES_PADCOLU = $reverse({
+        // [5:3] is dx, [2:0] is dy
+        // 1. bounce (1, 2)
+        c{6b001010, 6b111010}, 
+        // 2. bounce (2, 1)
+        c{6b010001, 6b111001}, 
+        // 3. bounce (1, 0)
+        c{6b001000, 6b110001}, 
+        // 4. bounce (2, -1)
+        c{6b010111, 6b111000}, 
+        // 5. bounce (-1, -2)
+        c{6b111110, 6b001111}, 
+        // 6. bounce (-2, -1)
+        c{6b110111, 6b001000}, 
+        // 7. bounce (-1, 0)
+        c{6b111000, 6b010001}, 
+        // 8. bounce (-1, 1)
+        c{6b111001, 6b001010} 
+    })
+    
+    test padcoluTest { 
+        padcol_unit.alufn10 = 001010
+        repeat(i, 8){
+            padcol_unit.a = TEST_CASES_PADCOLU[i][11:6]
+            $tick()
+            $print("%b, %b", TEST_CASES_PADCOLU[i][11:6], padcol_unit.out)
+            $assert(padcol_unit.out == TEST_CASES_PADCOLU[i][5:0])
+            $print("PASS test case: %d", i+1)
+        }
+    }
+    
+    const TEST_CASES_PADCOLD = $reverse({
+        // [5:3] is dx, [2:0] is dy
+        // 1. bounce (1, 2)
+        c{6b001010, 6b111001}, 
+        // 2. bounce (2, 1)
+        c{6b010001, 6b111000}, 
+        // 3. bounce (1, 0)
+        c{6b001000, 6b110111}, 
+        // 4. bounce (2, -1)
+        c{6b010111, 6b111111}, 
+        // 5. bounce (-1, -2)
+        c{6b111110, 6b001110}, 
+        // 6. bounce (-2, -1)
+        c{6b110111, 6b001111}, 
+        // 7. bounce (-1, 0)
+        c{6b111000, 6b010111}, 
+        // 8. bounce (-1, 1)
+        c{6b111001, 6b010001} 
+    })
+    
+    test padcoldTest { 
+        padcol_unit.alufn10 = 001011
+        repeat(i, 8){
+            padcol_unit.a = TEST_CASES_PADCOLD[i][11:6]
+            $tick()
+            $print("%b, %b", TEST_CASES_PADCOLD[i][11:6], padcol_unit.out)
+            $assert(padcol_unit.out == TEST_CASES_PADCOLD[i][5:0])
+            $print("PASS test case: %d", i+1)
+        }
+    }
+}
