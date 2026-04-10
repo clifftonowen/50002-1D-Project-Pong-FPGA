@@ -1,9 +1,12 @@
 module padcols (
-    input clk,  // clock
-    input rst,  // reset
-    output out
+    input a[6],    // 6-bit ball_dx_dy input ([5:3]: dx, [2:0] LSB: dy)
+    output out[6]  // 6-bit ball_dx_dy output ([5:3]: dx, [2:0] LSB: dy)
 ) {
+    negate negate_unit(#SIZE(3))
     always {
-        out = 0
+        // negate only ball_dx
+        negate_unit.a = a[5:3]
+        // concatenate modified ball_dx and original ball_dy
+        out = c{negate_unit.out, a[2:0]}
     }
 }
