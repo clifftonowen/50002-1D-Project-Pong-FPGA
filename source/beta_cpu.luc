@@ -8,6 +8,7 @@ module beta_cpu (
     input p2_button_up, 
     input p2_button_down,
     
+    output state_debug[3],
     output paddle_1_y[4], // Read from R2
     output paddle_2_y[4], // Read from R3
     output ball_x[5],     // Read from R4
@@ -32,7 +33,8 @@ module beta_cpu (
     sig wdsel_out[32]
     
     always {
-        // default connections to silence errors        
+        // default connections to silence errors     
+        state_debug = game_fsm.state_debug
         alu_system.a = 0
         alu_system.b = 0
         alu_system.alufn = 0
@@ -88,18 +90,18 @@ module beta_cpu (
         // BSEL mux
         case (game_fsm.bsel) {
             4h0: bsel_out = regfile_system.rd2
-            4h1: asel_out = d0
-            4h2: asel_out = d1
-            4h3: asel_out = d2
-            4h4: asel_out = d3
-            4h5: asel_out = d4
-            4h6: asel_out = d5
-            4h7: asel_out = d11
-            4h8: asel_out = d16
-            4h9: asel_out = d28
-            4hA: asel_out = d29
-            4hB: asel_out = d30
-            4hC: asel_out = d15
+            4h1: bsel_out = d0
+            4h2: bsel_out = d1
+            4h3: bsel_out = d2
+            4h4: bsel_out = d3
+            4h5: bsel_out = d4
+            4h6: bsel_out = d5
+            4h7: bsel_out = d11
+            4h8: bsel_out = d16
+            4h9: bsel_out = d28
+            4hA: bsel_out = d29
+            4hB: bsel_out = d30
+            4hC: bsel_out = d15
             default: bsel_out = regfile_system.rd2
         }
         // WDSEL mux

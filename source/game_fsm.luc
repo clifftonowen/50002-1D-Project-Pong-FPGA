@@ -15,7 +15,8 @@ module game_fsm (
     output regfile_ra1[4],
     output regfile_ra2[4],
     output regfile_we, 
-    output alu_wdsel
+    output alu_wdsel,
+    output state_debug[3]
 ) {
     enum GameStates {
         IDLE, 
@@ -107,6 +108,7 @@ module game_fsm (
     
     always {
         // Default values unless overriden
+        state_debug = 3d0
         alufn = 6b0
         asel = 4b0
         bsel = 4b0
@@ -124,6 +126,7 @@ module game_fsm (
         else {
             case(game_fsm.q) {
                 GameStates.IDLE:
+                    state_debug = 3h1
                     // Wait for start button press
                     if (start_button) {
                         game_fsm.d = GameStates.INIT_SCORE_P1
@@ -139,7 +142,7 @@ module game_fsm (
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_wa = 4h1 // Write to R1 (p2_score)
                     alu_wdsel = 1b1 // Write constant d0
-                    game_fsm.d = GameStates.INIT_SCORE_P2
+                    game_fsm.d = GameStates.INIT_BALL_X
                     
                 GameStates.INIT_BALL_X:
                     alufn = 6b000000 // ADD operation
@@ -190,6 +193,7 @@ module game_fsm (
                     game_fsm.d = GameStates.WAIT_SLOWCLK
                     
                 GameStates.WAIT_SLOWCLK: 
+                    state_debug = 3d2
                     // Wait for slowclk rising edge
                     if (slowclk_edge) {
                         game_fsm.d = GameStates.CHECK_WINCON_P1
@@ -506,7 +510,7 @@ module game_fsm (
                     regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
                     if (regfile_rd2) {
                         // Ball within paddle2 lower collision boundary
-                        game_fsm.d = GameStates.CHECK_PADDLE2_UPBOUNDCOL
+                        game_fsm.d = GameStates.COMPUTE_PADDLE2_UPBOUND
                     }
                     else {
                         game_fsm.d = GameStates.CHECK_WALLCOL_TOP

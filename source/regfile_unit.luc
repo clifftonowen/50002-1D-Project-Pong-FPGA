@@ -21,15 +21,11 @@ module regfile_unit (
 ) {
     
     regfile_memory regfile(.clk(clk), .rst(rst))
-    sig ra2sel_out[5]
-    sig wasel_out[5]
     
     always {
         // default connections to silence errors
         mwd = 0
         z = 0
-        ra2sel_out = 0
-        wasel_out = 0
         
         // Assign the fixed registers for the output
         r0_data = regfile.debug_r0
@@ -45,9 +41,9 @@ module regfile_unit (
         
         
         // connections to regfile memory
-        regfile.ra2 = ra2sel_out
+        regfile.ra2 = rb
         regfile.ra1 = ra
-        regfile.wa = wasel_out
+        regfile.wa = rc
         regfile.wd = wdsel_out
         
         // compute z 

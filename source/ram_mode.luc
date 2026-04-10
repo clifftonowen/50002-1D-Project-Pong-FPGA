@@ -12,6 +12,7 @@ module ram_mode #(
     input ball_x[5],     // Read from R4
     input ball_y[4],     // Read from R5
     
+    output state_debug[3],
     output data
 ) {
     
@@ -32,7 +33,7 @@ module ram_mode #(
 //                .ball_x(ball_x), .ball_y(ball_y), .paddle_1_y(paddle_1_y), .paddle_2_y(paddle_2_y) )
 
             ws2812b_driver driver(#PIXEL_COUNT(PIXEL_COUNT)) 
-            dff on_off_toggle
+            //dff on_off_toggle
         }
     }
 
@@ -49,15 +50,16 @@ module ram_mode #(
     
     always {
         data = 0
+        state_debug = cpu.state_debug
         
         // DFF setups
-        on_off_toggle.d = on_off_toggle.q
+        //on_off_toggle.d = on_off_toggle.q
         
         // Defaults
         display.address = 0        // address 0 selected by default
         movement_button.in = c{io_button[1], io_button[4], io_button[2], io_button[3], io_button[0]} // 0: up, 2: down, 3: left, 4: right
         movement_button_edge.in = movement_button.out
-        driver.update = 0 // do not refresh by default
+        driver.update = 1 // refresh by default
         driver.clear = 0 // do not clear by default
         
         cpu.p1_button_up = movement_button_edge.out[0]
@@ -89,7 +91,7 @@ module ram_mode #(
         index_reverser.input_address = driver.pixel_address
         
         // always read from ram, pass to driver 
-        driver.update = on_off_toggle.q
+        //driver.update = on_off_toggle.q
         // safe to do even though ram read is sequential (+1 clock cycle)
         // because driver always asks for address 0 data by default 
         // and driver will ask for next address only when it is in the last cycle of the current pixel push 

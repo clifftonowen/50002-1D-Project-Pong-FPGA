@@ -51,6 +51,8 @@ module alchitry_top (
         ram_mode.paddle_1_y = 0
         ram_mode.paddle_2_y = 0
         data = ram_mode.data
+        
+        io_led[0][1:0] = ram_mode.state_debug[1:0]
        
     }
 }
