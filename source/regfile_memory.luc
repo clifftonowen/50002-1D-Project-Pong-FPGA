@@ -5,8 +5,12 @@ module regfile_memory (
     input ra2[5],
     output rd1[32],
     output rd2[32],
-    output p1_score[32], // TODO: Some fixed Register
-    output p2_score[32], // TODO: Some fixed Register
+    output debug_r0[32], // Fixed Register for p1_score
+    output debug_r1[32], // Fixed Register for p2_score
+    output debug_r2[32], // Fixed Register for paddle_1_y
+    output debug_r3[32], // Fixed Register for paddle_2_y
+    output debug_r4[32], // Fixed Register for ball_x
+    output debug_r5[32], // Fixed Register for ball_y
     input wa[5],
     input wd[32],
     input we
@@ -16,9 +20,6 @@ module regfile_memory (
     
     always {
         // default connections to silence errors
-        p1_score = 0 // TODO: Delete this
-        p2_score = 0 // TODO: Delete this
-        
         registers.d = registers.q
         rd1 = 0
         rd2 = 0 
@@ -38,5 +39,13 @@ module regfile_memory (
         if (ra2 == 5b11111){
             rd2 = 32h0
         }
+        
+        // Constant output debugs for fixed registers
+        debug_r0 = registers.q[0]
+        debug_r1 = registers.q[1]
+        debug_r2 = registers.q[2]
+        debug_r3 = registers.q[3]
+        debug_r4 = registers.q[4]
+        debug_r5 = registers.q[5]
     }
 }

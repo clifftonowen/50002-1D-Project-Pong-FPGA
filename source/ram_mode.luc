@@ -1,0 +1,103 @@
+module ram_mode #(
+    COLUMN_DIMENSION = 16d32 : COLUMN_DIMENSION > 0,
+    ROW_DIMENSION = 16d16 : ROW_DIMENSION > 1,
+    PIXEL_COUNT = 16d512 : PIXEL_COUNT > 0
+) (
+    input clk,              // 100MHz clock
+    input rst,            // reset button (active low)
+    input io_button[5],     // 5 buttons on IO Shield
+    
+    input paddle_1_y[4], // Read from R2
+    input paddle_2_y[4], // Read from R3
+    input ball_x[5],     // Read from R4
+    input ball_y[4],     // Read from R5
+    
+    output data
+) {
+    
+    const CLK_FREQ = $is_sim() ? 1000 : 100000000
+    // how many different encodings are used? As example, we use 4 colors, hence ENCODING_AMOUNT is 4
+    const ENCODING_AMOUNT = 4 
+    
+    // OFF WHITE (11), OFF WHITE (10), DIM WHITE (01), OFF(00)
+    const LEDCOLOR = {24h0F0F0F, 24h0F0F0F, 24h080808, 24h000000} 
+    
+    index_reverser index_reverser(#COLUMN_DIMENSION(COLUMN_DIMENSION), #SIZE($clog2(PIXEL_COUNT)))
+    
+    
+    .clk(clk){
+        .rst(rst){
+            display_logic display(#ROW_DIMENSION(ROW_DIMENSION), #ENCODING_AMOUNT(ENCODING_AMOUNT), #COLUMN_DIMENSION(COLUMN_DIMENSION), #SIZE($clog2(PIXEL_COUNT)))
+            
+//                .ball_x(ball_x), .ball_y(ball_y), .paddle_1_y(paddle_1_y), .paddle_2_y(paddle_2_y) )
+
+            ws2812b_driver driver(#PIXEL_COUNT(PIXEL_COUNT)) 
+            dff on_off_toggle
+        }
+    }
+
+    // user inputs 
+    button_conditioner movement_button[5](.clk(5x{{clk}}), #CLK_FREQ(5x{{CLK_FREQ}}))
+    edge_detector movement_button_edge[5](.clk(5x{{clk}}), #RISE(5x{{1}}), #FALL(5x{{0}}))
+    
+    
+    
+    ///// #### This is only for testing DELETE THIS LATER (Make the ram mode an actual file and make beta cpu the big guy)
+    beta_cpu cpu(.clk(clk), .rst(rst))
+    ///// #### This is only for testing DELETE THIS LATER
+    
+    
+    always {
+        data = 0
+        
+        // DFF setups
+        on_off_toggle.d = on_off_toggle.q
+        
+        // Defaults
+        display.address = 0        // address 0 selected by default
+        movement_button.in = c{io_button[1], io_button[4], io_button[2], io_button[3], io_button[0]} // 0: up, 2: down, 3: left, 4: right
+        movement_button_edge.in = movement_button.out
+        driver.update = 0 // do not refresh by default
+        driver.clear = 0 // do not clear by default
+        
+        cpu.p1_button_up = movement_button_edge.out[0]
+        cpu.p1_button_down = movement_button_edge.out[1]
+        cpu.p2_button_up = movement_button_edge.out[3]
+        cpu.p2_button_down = movement_button_edge.out[2]
+        cpu.start_button = movement_button_edge.out[4]
+        
+        
+        // Display inputs from regfile
+        display.ball_x = cpu.ball_x
+        display.ball_y = cpu.ball_y
+        display.paddle_1_y = cpu.paddle_1_y
+        display.paddle_2_y = cpu.paddle_2_y
+        
+        
+        // the matrix we use has bottom left as 0,0
+        // Game logic goes here
+        
+        // NOT IMPORTANT: Pauses the game and removes the display
+        //if (movement_button_edge.out[4]){
+        //    driver.clear = 1             
+        //    on_off_toggle.d = ~on_off_toggle.q // toggle the on-off to dictate update
+        //}
+        
+        
+
+        // connect reverser to led_strip 
+        index_reverser.input_address = driver.pixel_address
+        
+        // always read from ram, pass to driver 
+        driver.update = on_off_toggle.q
+        // safe to do even though ram read is sequential (+1 clock cycle)
+        // because driver always asks for address 0 data by default 
+        // and driver will ask for next address only when it is in the last cycle of the current pixel push 
+        // it gives time for RAM to load the read data 
+        display.address = index_reverser.output_address 
+
+        
+        driver.color = LEDCOLOR[display.out_encoding] 
+        data = driver.data
+    }
+}

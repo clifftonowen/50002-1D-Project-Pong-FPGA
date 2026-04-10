@@ -1,29 +1,38 @@
 module beta_cpu (
     input clk,  // clock
-    input slowclk,
     input rst,
-    input instruction[32]
-    //input mem_data_input[32],
-    //output mem_data_address[32],
-    //output mem_data_output[32],
+    
+    input start_button,
+    input p1_button_up, 
+    input p1_button_down,
+    input p2_button_up, 
+    input p2_button_down,
+    
+    output paddle_1_y[4], // Read from R2
+    output paddle_2_y[4], // Read from R3
+    output ball_x[5],     // Read from R4
+    output ball_y[4]      // Read from R5
 ) {
     
-    control_unit control_system(.clk(clk), .rst(rst))
+    game_fsm game_fsm(.clk(clk), .rst(rst),
+        .start_button(start_button),
+        .p1_button_up(p1_button_up),
+        .p1_button_down(p1_button_down),
+        .p2_button_up(p2_button_up),
+        .p2_button_down(p2_button_down))
     alu alu_system
     regfile_unit regfile_system(.clk(clk), .rst(rst))
+    
+    // Slow clock counter (1000 / 2^9) for fsm
+    counter slow_clock(#DIV($is_sim() ? 9 : 27), .clk(clk), .rst(rst), #SIZE(1))
+    edge_detector slowclk_edge(#RISE(1), #FALL(0), .clk(clk), .in(slow_clock.value))
     
     sig asel_out[32]
     sig bsel_out[32]
     sig wdsel_out[32]
     
     always {
-        // default connections to silence errors
-        control_system.slowclk = 0
-        control_system.p1_button_up = 0
-        control_system.p1_button_down = 0
-        control_system.p2_button_up = 0
-        control_system.p2_button_down = 0
-        
+        // default connections to silence errors        
         alu_system.a = 0
         alu_system.b = 0
         alu_system.alufn = 0
@@ -32,7 +41,6 @@ module beta_cpu (
         regfile_system.rb = 0
         regfile_system.rc = 0
         regfile_system.we = 0
-        regfile_system.slowclk = 0
         regfile_system.wdsel_out = 0 
         
         
@@ -40,22 +48,28 @@ module beta_cpu (
         bsel_out = 0
         wdsel_out = 0
         
-        // Task 12
-        //***** CONTROL unit ******// 
-        control_system.slowclk = slowclk
+        
+        //***** CONTROL unit (Game FSM) ******// 
+        game_fsm.slowclk_edge = slowclk_edge.out
+        game_fsm.regfile_rd2 = regfile_system.mwd
         
         
         //***** REGFILE unit *****//
-        regfile_system.ra = instruction[20:16]
-        regfile_system.rb = instruction[15:11]
-        regfile_system.rc = instruction[25:21]
-        regfile_system.we = control_system.we
-        regfile_system.slowclk = slowclk
+        regfile_system.ra = game_fsm.regfile_ra1
+        regfile_system.rb = game_fsm.regfile_ra2
+        regfile_system.rc = game_fsm.regfile_wa
+        regfile_system.we = game_fsm.regfile_we
         regfile_system.wdsel_out = wdsel_out
+        
+        paddle_1_y = regfile_system.r2_data[3:0]
+        paddle_2_y = regfile_system.r3_data[3:0]
+        ball_x = regfile_system.r4_data[4:0]
+        ball_y = regfile_system.r5_data[3:0]
+        
         
         //****** ALU + WDSEL unit *******//
         // ASEL mux
-        case (control_system.asel){
+        case (game_fsm.asel){
             4h0: asel_out = regfile_system.rd1
             4h1: asel_out = d0
             4h2: asel_out = d1
@@ -72,7 +86,7 @@ module beta_cpu (
             default: asel_out = regfile_system.rd1
         }
         // BSEL mux
-        case (control_system.bsel) {
+        case (game_fsm.bsel) {
             4h0: bsel_out = regfile_system.rd2
             4h1: asel_out = d0
             4h2: asel_out = d1
@@ -89,7 +103,7 @@ module beta_cpu (
             default: bsel_out = regfile_system.rd2
         }
         // WDSEL mux
-        case (control_system.wdsel) {
+        case (game_fsm.alu_wdsel) {
             1b0: wdsel_out = alu_system.out
             1b1: wdsel_out =  0
             default: wdsel_out = alu_system.out
@@ -103,6 +117,6 @@ module beta_cpu (
         
         // remaining beta datapath connections
         //connect alufn from control unit to ALU
-        alu_system.alufn = control_system.alufn
+        alu_system.alufn = game_fsm.alufn
     }
 }

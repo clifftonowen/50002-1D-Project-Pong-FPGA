@@ -218,12 +218,6 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/test_regfile_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/game_fsm.luc"
                 }
             },
@@ -292,19 +286,43 @@
                     "type": "DiskFile",
                     "path": "source/padcol.luc"
                 }
-            }
-        ],
-        "constraintFiles": [
+            },
             {
                 "file": {
-                    "type": "Component",
-                    "path": "Constraints/io_v1_pulldown.acf"
+                    "type": "DiskFile",
+                    "path": "source/ws2812b_driver.luc"
                 }
             },
             {
                 "file": {
                     "type": "DiskFile",
+                    "path": "source/index_reverser.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/ram_mode.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/display_logic.luc"
+                }
+            }
+        ],
+        "constraintFiles": [
+            {
+                "file": {
+                    "type": "DiskFile",
                     "path": "constraint/alchitry10.acf"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "constraint/io_v1_pulldown.acf"
                 }
             }
         ],

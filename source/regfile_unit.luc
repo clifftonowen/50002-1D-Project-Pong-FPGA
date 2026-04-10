@@ -6,7 +6,6 @@ module regfile_unit (
     input rc[4],
     input we,
     input wdsel_out[32],
-    input slowclk,
     
     output z,
     output rd1[32],
@@ -32,21 +31,17 @@ module regfile_unit (
         ra2sel_out = 0
         wasel_out = 0
         
-        // TODO: Assign the proper registers for the output
-        r0_data = 0
-        r1_data = 0
-        r2_data = 0
-        r3_data = 0
-        r4_data = 0
-        r5_data = 0
+        // Assign the fixed registers for the output
+        r0_data = regfile.debug_r0
+        r1_data = regfile.debug_r1
+        r2_data = regfile.debug_r2
+        r3_data = regfile.debug_r3
+        r4_data = regfile.debug_r4
+        r5_data = regfile.debug_r5
         
         
         //*****REGFILE*******//
-        // do not write anything to the regfile unless PC advances 
-        regfile.we = 0
-        if (slowclk) {
-            regfile.we = we
-        }
+        regfile.we = we
         
         
         // connections to regfile memory

@@ -8,7 +8,8 @@ module alchitry_top (
     output io_led[3][8],    
     output io_segment[8],   
     output io_select[4],    
-    output led[8]         
+    output led[8],
+    output data
 ) {
     
     sig rst                
@@ -28,8 +29,11 @@ module alchitry_top (
     multi_decimal_counter dec_ctr(.clk(clk), .rst(rst))
     
     // Beta CPU (Datapath) declaration
-    beta_cpu cpu(.clk(clk), .rst(rst))
+    //beta_cpu cpu(.clk(clk), .rst(rst))
     
+    /// ##### DELETE THIS LATER ##################################
+    ram_mode ram_mode(.clk(clk), .rst(rst), .io_button(io_button))
+    /// ##### DELETE THIS LATER ##################################
     
     always {
         reset_cond.in = ~rst_n
@@ -41,13 +45,16 @@ module alchitry_top (
         io_select = 4hf
         led = 8h00
         usb_tx = usb_rx
+        data = 0
         
         dec_ctr.inc = 0
         dec_ctr.load_zero = 0
         seg.values = {4h0, 4h0, 4h0, 4h0}
         
-        cpu.slowclk = 0
-        cpu.instruction = 0
+        ram_mode.ball_x = 0
+        ram_mode.ball_y = 0
+        ram_mode.paddle_1_y = 0
+        ram_mode.paddle_2_y = 0
         
        
     }

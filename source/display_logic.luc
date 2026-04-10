@@ -1,0 +1,55 @@
+/*
+This module demonstrates the purpose of using a ram, e.g: to update player location
+Player is rendered as a square (4 dots)
+Each time a new x,y player position is given, we need to store it and also erase the old one 
+*/
+module display_logic#(
+    ROW_DIMENSION = 32 : ROW_DIMENSION > 1,
+    COLUMN_DIMENSION = 16 : COLUMN_DIMENSION > 0,
+    SIZE = 9 : SIZE > 1,
+    ENCODING_AMOUNT = 4 : ENCODING_AMOUNT > 0
+)(
+    input clk,  // clock
+    input rst,  // reset
+    input paddle_1_y[4], // Read from R2
+    input paddle_2_y[4], // Read from R3
+    input ball_x[5],     // Read from R4
+    input ball_y[4],     // Read from R5
+    input address[SIZE],
+    output out_encoding[2]
+) {
+    const BACKGROUND_COLOR = b00 // OFF
+    const MIDDLE_COLOR = b01 // gray
+    const BALL_COLOR = b10 // white
+    const PLAYER_1_COLOR = b11 // white
+    const PLAYER_2_COLOR = b11 // white
+    
+    const ODD_BIT_INDEX = $clog2(COLUMN_DIMENSION)
+    const MASK = ODD_BIT_INDEX - 1
+    const MSB_INDEX = SIZE - 1
+    
+    sig pix_x[$clog2(COLUMN_DIMENSION)]
+    sig pix_y[$clog2(ROW_DIMENSION)]
+    
+    always {
+        out_encoding = BACKGROUND_COLOR
+        
+        pix_x = address[MASK:0]
+        pix_y = address[MSB_INDEX:ODD_BIT_INDEX]
+        
+        // out_encoding is calculated on the fly by display logic
+        
+        if (pix_x + pix_y[0] == 16) { // Is middle line
+            out_encoding = MIDDLE_COLOR
+        }
+        else if (pix_x == ball_x && pix_y == ball_y) { // Is ball
+            out_encoding = BALL_COLOR
+        }
+        else if (pix_x == 2 && pix_y >= paddle_1_y && pix_y <= paddle_1_y + 4) { // is paddle 1
+            out_encoding = PLAYER_1_COLOR
+        }
+        else if (pix_x == 29 && pix_y >= paddle_2_y && pix_y <= paddle_2_y + 4) { // is paddle 2
+            out_encoding = PLAYER_2_COLOR
+        }
+    }
+}
