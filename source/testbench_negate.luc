@@ -23,7 +23,7 @@ testbench testbench_negate {
         c{32h80000000,   -32h80000000}
     })
     
-    test absoluteTest {  
+    test negateTest {  
         // 6 test cases
         repeat(i, 6){
             // Slice the 64-bit constant: [63:32] is Input A, [31:0] is Expected S

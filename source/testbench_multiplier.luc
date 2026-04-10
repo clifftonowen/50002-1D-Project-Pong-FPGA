@@ -19,7 +19,7 @@ testbench test_multiplier {
             c{32h7FFFFFFF,    32d2,           32hFFFFFFFE}
         })
     
-    test myTest {
+    test multiplierTest {
         repeat (i, 8){
             multiplier.a  = TEST_CASES_MUL[i][95:64]
             multiplier.b  = TEST_CASES_MUL[i][63:32]

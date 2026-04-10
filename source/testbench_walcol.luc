@@ -20,7 +20,7 @@ testbench testbench_walcol {
         c{6b111110, 6b111010} 
     })
     
-    test adderTest {  
+    test walcolTest {  
         repeat(i, 8){
             walcol_unit.a = TEST_CASES_WALCOL[i][11:6]
             $tick()
