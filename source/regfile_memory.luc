@@ -1,0 +1,42 @@
+module regfile_memory (
+    input clk,  // clock
+    input rst, // reset
+    input ra1[5],
+    input ra2[5],
+    output rd1[32],
+    output rd2[32],
+    output p1_score[32], // TODO: Some fixed Register
+    output p2_score[32], // TODO: Some fixed Register
+    input wa[5],
+    input wd[32],
+    input we
+) {
+    
+    dff registers[32][32](#INIT(32x{{32h0}}), .clk(clk), .rst(rst))
+    
+    always {
+        // default connections to silence errors
+        p1_score = 0 // TODO: Delete this
+        p2_score = 0 // TODO: Delete this
+        
+        registers.d = registers.q
+        rd1 = 0
+        rd2 = 0 
+        // TASK 7 
+        // implement two output read ports   
+        rd1 = registers.q[ra1] //ra1 is 5 bit address, Reg[Ra] is 32 bits
+        rd2 = registers.q[ra2]
+        // implement one write port 
+        // check if(write_en) and that we are not writing to R31 
+        if (wa != 5b11111 && we){
+            registers.d[wa] = wd
+        }
+        // always give out 0 if we are reading R31 (from either RA ports)
+        if (ra1 == 5b11111){
+            rd1 = 32h0
+        }
+        if (ra2 == 5b11111){
+            rd2 = 32h0
+        }
+    }
+}

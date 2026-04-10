@@ -1,0 +1,108 @@
+module beta_cpu (
+    input clk,  // clock
+    input slowclk,
+    input rst,
+    input instruction[32]
+    //input mem_data_input[32],
+    //output mem_data_address[32],
+    //output mem_data_output[32],
+) {
+    
+    control_unit control_system(.clk(clk), .rst(rst))
+    alu alu_system
+    regfile_unit regfile_system(.clk(clk), .rst(rst))
+    
+    sig asel_out[32]
+    sig bsel_out[32]
+    sig wdsel_out[32]
+    
+    always {
+        // default connections to silence errors
+        control_system.slowclk = 0
+        control_system.p1_button_up = 0
+        control_system.p1_button_down = 0
+        control_system.p2_button_up = 0
+        control_system.p2_button_down = 0
+        
+        alu_system.a = 0
+        alu_system.b = 0
+        alu_system.alufn = 0
+        
+        regfile_system.ra = 0
+        regfile_system.rb = 0
+        regfile_system.rc = 0
+        regfile_system.we = 0
+        regfile_system.slowclk = 0
+        regfile_system.wdsel_out = 0 
+        
+        
+        asel_out = 0
+        bsel_out = 0
+        wdsel_out = 0
+        
+        // Task 12
+        //***** CONTROL unit ******// 
+        control_system.slowclk = slowclk
+        
+        
+        //***** REGFILE unit *****//
+        regfile_system.ra = instruction[20:16]
+        regfile_system.rb = instruction[15:11]
+        regfile_system.rc = instruction[25:21]
+        regfile_system.we = control_system.we
+        regfile_system.slowclk = slowclk
+        regfile_system.wdsel_out = wdsel_out
+        
+        //****** ALU + WDSEL unit *******//
+        // ASEL mux
+        case (control_system.asel){
+            4h0: asel_out = regfile_system.rd1
+            4h1: asel_out = d0
+            4h2: asel_out = d1
+            4h3: asel_out = d2
+            4h4: asel_out = d3
+            4h5: asel_out = d4
+            4h6: asel_out = d5
+            4h7: asel_out = d11
+            4h8: asel_out = d16
+            4h9: asel_out = d28
+            4hA: asel_out = d29
+            4hB: asel_out = d30
+            4hC: asel_out = d15
+            default: asel_out = regfile_system.rd1
+        }
+        // BSEL mux
+        case (control_system.bsel) {
+            4h0: bsel_out = regfile_system.rd2
+            4h1: asel_out = d0
+            4h2: asel_out = d1
+            4h3: asel_out = d2
+            4h4: asel_out = d3
+            4h5: asel_out = d4
+            4h6: asel_out = d5
+            4h7: asel_out = d11
+            4h8: asel_out = d16
+            4h9: asel_out = d28
+            4hA: asel_out = d29
+            4hB: asel_out = d30
+            4hC: asel_out = d15
+            default: bsel_out = regfile_system.rd2
+        }
+        // WDSEL mux
+        case (control_system.wdsel) {
+            1b0: wdsel_out = alu_system.out
+            1b1: wdsel_out =  0
+            default: wdsel_out = alu_system.out
+        }
+        // connect asel and bsel to alu, wdsel to regfile
+        // connect alu_system with asel_out and bsel_out
+        // connect regfile_system with wdsel_out 
+        alu_system.a = asel_out
+        alu_system.b = bsel_out
+        regfile_system.wdsel_out = wdsel_out
+        
+        // remaining beta datapath connections
+        //connect alufn from control unit to ALU
+        alu_system.alufn = control_system.alufn
+    }
+}

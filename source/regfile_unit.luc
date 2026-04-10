@@ -1,0 +1,68 @@
+module regfile_unit (
+    input clk,  // clock
+    input rst,  // reset
+    input ra[4],
+    input rb[4], 
+    input rc[4],
+    input we,
+    input wdsel_out[32],
+    input slowclk,
+    
+    output z,
+    output rd1[32],
+    output rd2[32],
+    output mwd[32],
+    
+    output r0_data[32],
+    output r1_data[32],
+    output r2_data[32],
+    output r3_data[32],
+    output r4_data[32],
+    output r5_data[32]
+) {
+    
+    regfile_memory regfile(.clk(clk), .rst(rst))
+    sig ra2sel_out[5]
+    sig wasel_out[5]
+    
+    always {
+        // default connections to silence errors
+        mwd = 0
+        z = 0
+        ra2sel_out = 0
+        wasel_out = 0
+        
+        // TODO: Assign the proper registers for the output
+        r0_data = 0
+        r1_data = 0
+        r2_data = 0
+        r3_data = 0
+        r4_data = 0
+        r5_data = 0
+        
+        
+        //*****REGFILE*******//
+        // do not write anything to the regfile unless PC advances 
+        regfile.we = 0
+        if (slowclk) {
+            regfile.we = we
+        }
+        
+        
+        // connections to regfile memory
+        regfile.ra2 = ra2sel_out
+        regfile.ra1 = ra
+        regfile.wa = wasel_out
+        regfile.wd = wdsel_out
+        
+        // compute z 
+        z = ~|regfile.rd1 //checks if everything is 0
+        // connect output of RD2 port of regfile_memory as mwd
+        mwd = regfile.rd2
+        // output connections
+        rd1 = regfile.rd1 
+        rd2 = regfile.rd2
+        
+        
+    }
+}

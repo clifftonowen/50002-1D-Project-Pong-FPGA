@@ -22,70 +22,33 @@ module alchitry_top (
     
     const CLK_FREQ = $is_sim() ? 1000 : 100000000
     
-    // --- Testing Environments ---
-    tester_manual_alu alu_manual(#CLK_FREQ(CLK_FREQ), .clk(clk), .rst(rst), .io_button(io_button), .io_dip(io_dip))
-    automated_alu_tester alu_auto(.clk(clk), .rst(rst))
     
-    // --- Seven Segment Display Drivers ---
+    // Seven Segment Display Drivers
     multi_seven_seg seg(.clk(clk), .rst(rst))
     multi_decimal_counter dec_ctr(.clk(clk), .rst(rst))
     
-    // Edge detector to trigger counter increments on test index changes
-    edge_detector index_edge_detector(#RISE(1), #FALL(1), .clk(clk)) 
-
+    // Beta CPU (Datapath) declaration
+    beta_cpu cpu(.clk(clk), .rst(rst))
+    
+    
     always {
         reset_cond.in = ~rst_n
         rst = reset_cond.out
         
-        // --- Default Port Assignments (Prevents Latches) ---
+        // Default Port Assignments 
         io_led = {8h00, 8h00, 8h00}
         io_segment = 8hFF
         io_select = 4hf
         led = 8h00
         usb_tx = usb_rx
         
-        index_edge_detector.in = 0
         dec_ctr.inc = 0
         dec_ctr.load_zero = 0
         seg.values = {4h0, 4h0, 4h0, 4h0}
         
-        // --- Hardware Mode Multiplexer ---
-        // io_dip[2][6] toggles between Automated Testing (ON) and Manual Testing (OFF)
-        if (io_dip[2][6]) {
-            // --- Automated Mode Routing ---
-            alu_auto.start_press = start_button.out
-            alu_auto.force_error = io_dip[2][7] 
-
-            // IO Shield LED Mapping
-            io_led[2] = alu_auto.index          
-            io_led[1] = alu_auto.alu_out[7:0]  
-            io_led[0] = alu_auto.expected_out[7:0]
-
-            // Baseboard Status LEDs
-            // Isolate the lower 6 bits for FSM state to prevent overriding the dedicated status bits
-            led[5:0] = alu_auto.state_debug[5:0]
-            led[7] = alu_auto.error    
-            led[6] = alu_auto.running  
-              
-            // Seven Segment Display Routing for Test Index Visualization
-            index_edge_detector.in = alu_auto.index
-            dec_ctr.load_zero = alu_auto.index_load_zero
-            dec_ctr.inc = index_edge_detector.out
-            
-            seg.values = dec_ctr.digits
-            io_segment = ~seg.seg   
-            io_select = ~seg.sel    
-    
-        } else {
-            // --- Manual Mode Routing ---
-            io_segment = alu_manual.io_segment
-            io_select = alu_manual.io_select     
-            io_led = alu_manual.io_led
-            led = 8h00
-            
-            // Ground automated tester inputs to prevent floating signals
-            alu_auto.start_press = 0
-            alu_auto.force_error = 0
-        }
+        cpu.slowclk = 0
+        cpu.instruction = 0
+        
+       
     }
 }
