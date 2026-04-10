@@ -23,12 +23,22 @@ testbench test_alu {
             
             c{32d5,          32d5,          6h33, c{32d1,          1b1,1b0,1b0}}, // 13 CMPEQ 5==5
             c{32d3,          32d7,          6h35, c{32d1,          1b0,1b0,1b1}}, // 14 CMPLT 3<7 true
-            c{32d5,          32d5,          6h37, c{32d1,          1b1,1b0,1b0}}  // 15 CMPLE 5<=5
+            c{32d5,          32d5,          6h37, c{32d1,          1b1,1b0,1b0}}, // 15 CMPLE 5<=5
+            
+            c{32hFFFFFFFF,   32d0,          6h04, c{32d1,          1b0,1b0,1b1}}, // 16 NEGATE -1
+            c{32b110111,     32d0,          6h08, c{32b110001,     1b0,1b0,1b0}}, // 17 WALCOL (-2, -1)
+            
+            c{32b110111,     32d0,          6h09, c{32b010111,     1b0,1b0,1b0}}, // 18 PADCOLS (-2, -1)
+            c{32b111001,     32d0,          6h0A, c{32b001010,     1b0,1b0,1b0}}, // 19 PADCOLU (-1, 1)
+            c{32b111110,     32d0,          6h0B, c{32b001110,     1b0,1b0,1b0}}, // 20 PADCOLD (-1, -2)
+            
+            c{32d15,         32b110000,     6h0C, c{32d13,         1b0,1b0,1b0}}, // 21 MOVBALX 15, 2 bits left
+            c{32d8,          32b000010,     6h0D, c{32d10,         1b0,1b0,1b0}}  // 22 MOVBALY 8, 2 bits up
         }
     )
     
     test aluTest {
-         repeat(i, 16){
+         repeat(i, 22){
             alu.a = TEST_VALUES_ALU[i][104:73]
             alu.b = TEST_VALUES_ALU[i][72:41]
             alu.alufn = TEST_VALUES_ALU[i][40:35]
