@@ -304,6 +304,18 @@
                     "type": "DiskFile",
                     "path": "source/testbench_walcol.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/testbench_padcol.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/padcol.luc"
+                }
             }
         ],
         "constraintFiles": [

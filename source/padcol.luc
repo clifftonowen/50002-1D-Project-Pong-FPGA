@@ -1,0 +1,50 @@
+module padcol (
+    input alufn10[2],
+    input a[6],    // 6-bit ball_dx_dy input([5:3]: dx, [2:0] LSB: dy)
+    output out[6]  // 6-bit ball_dx_dy output ([5:3]: dx, [2:0] LSB: dy)
+) {
+    sig intermediary[6]
+    padcols padcols_unit
+    padcolu padcolu_unit
+    padcold padcold_unit
+    
+    padcols reverse_unit
+    
+    always {
+        // Feed module input ports
+        padcols_unit.a = a
+        padcolu_unit.a = a
+        padcold_unit.a = a
+        reverse_unit.a = a
+        intermediary = a
+        
+        if (~alufn10[1]) {
+            // padcols operation
+            intermediary = padcols_unit.out
+        }
+        if (alufn10[1] & ~alufn10[0]) {
+            // padcolu operation
+            intermediary = padcolu_unit.out
+        }
+        if (alufn10[1] & alufn10[0]) {
+            // padcold operation
+            intermediary = padcold_unit.out
+        }
+        if (a[5] & alufn10[1]) {
+            // if padcolu or padcold and initially heading left
+            padcolu_unit.a = padcols_unit.out
+            padcold_unit.a = padcols_unit.out
+            
+            if (alufn10[0]) { 
+                // padcold operation, initially heading left
+                reverse_unit.a = padcold_unit.out
+            }
+            else {
+                // padcolu operation, initially heading left
+                reverse_unit.a = padcolu_unit.out
+            }
+            intermediary = reverse_unit.out
+        }
+        out = intermediary
+    }
+}
