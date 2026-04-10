@@ -21,7 +21,7 @@ testbench testbench_padcol {
     })
     
     test padcolsTest { 
-        padcol_unit.alufn10 = 001000
+        padcol_unit.alufn10 = 2b01
         repeat(i, 8){
             padcol_unit.a = TEST_CASES_PADCOLS[i][11:6]
             $tick()
@@ -51,7 +51,7 @@ testbench testbench_padcol {
     })
     
     test padcoluTest { 
-        padcol_unit.alufn10 = 001010
+        padcol_unit.alufn10 = 2b10
         repeat(i, 8){
             padcol_unit.a = TEST_CASES_PADCOLU[i][11:6]
             $tick()
@@ -82,7 +82,7 @@ testbench testbench_padcol {
     })
     
     test padcoldTest { 
-        padcol_unit.alufn10 = 001011
+        padcol_unit.alufn10 = 2b11
         repeat(i, 8){
             padcol_unit.a = TEST_CASES_PADCOLD[i][11:6]
             $tick()

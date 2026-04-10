@@ -18,17 +18,15 @@ module padcol (
         reverse_unit.a = a
         intermediary = a
         
-        if (~alufn10[1]) {
-            // padcols operation
-            intermediary = padcols_unit.out
-        }
         if (alufn10[1] & ~alufn10[0]) {
             // padcolu operation
             intermediary = padcolu_unit.out
-        }
-        if (alufn10[1] & alufn10[0]) {
+        } else if (alufn10[1] & alufn10[0]) {
             // padcold operation
             intermediary = padcold_unit.out
+        } else {
+            // padcols operation
+            intermediary = padcols_unit.out
         }
         if (a[5] & alufn10[1]) {
             // if padcolu or padcold and initially heading left

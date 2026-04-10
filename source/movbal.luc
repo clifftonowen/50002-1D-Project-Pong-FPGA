@@ -9,12 +9,14 @@ module movbal (
     
     always {
         // Initialize ball_delta for x or y ball movement
-        // 7 bits SEXT of 3 LSB unless overriden
-        ball_delta = c{ 4x{b[5]}, b[5:3] } 
         if (alufn0) {
             // MOVBALY operation
-            // Override with 7 bits SEXT of 3 MSB
+            // 7 bits SEXT of 3 MSB
             ball_delta = c{ 4x{b[2]}, b[2:0] } 
+        } else {
+            // MOVBALX operation
+            // 7 bits SEXT of 3 LSB
+            ball_delta = c{ 4x{b[5]}, b[5:3] } 
         }
         
         // Feed adder_unit inputs
