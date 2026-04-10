@@ -13,7 +13,10 @@ module alu (
     boolean my_bool
     shifter my_shift
     compare my_comp
-    absolute_op my_abs
+    negate my_negate
+    padcol my_padcol
+    walcol my_walcol
+    movbal my_movbal
 
     always {
         // --- Combinational Logic Routing ---
@@ -26,9 +29,6 @@ module alu (
         // Multiplier Unit
         my_mul.a = a
         my_mul.b = b
-        
-        // Custom Extension: Absolute Value Unit
-        my_abs.a = a
            
         // Boolean Logic Unit
         my_bool.a = a
@@ -45,7 +45,22 @@ module alu (
         my_comp.v = my_adder.v
         my_comp.n = my_adder.n
         my_comp.alufn = alufn
-
+        
+        // Negate Unit
+        my_negate.a = a
+        
+        // Padcol Unit (Utilizes 6 LSBs of A for ball_dx_dy)
+        my_padcol.a = a[5:0]
+        my_padcol.alufn10 = alufn[1:0]
+        
+        // Walcol Unit (Utilizes 6 LSBs of A for ball_dx_dy)
+        my_walcol.a = a[5:0]
+        
+        // Movbal Unit (Utilizies 7 LSBs of A for ball_x/y and 6 LSBS of B for ball_dx_dy)
+        my_movbal.a = a[6:0]
+        my_movbal.b = b[5:0]
+        my_movbal.alufn0 = alufn[0]
+        
         // --- Status Flags Assignment ---
         z = my_adder.z
         v = my_adder.v
@@ -54,10 +69,19 @@ module alu (
         // --- Output Multiplexer ---
         // ALUFN[5:4] selects the active functional block
         case (alufn[5:4]) {
-            2b00: // Arithmetic Block
-                if (alufn[2]) {
-                    // Custom absolute value operation priority
-                    out = my_abs.out 
+            2b00: // Arithmetic or Custom Block
+                if (alufn[3] & ~|alufn[2:0]) {
+                    // Walcol operation
+                    out = my_walcol.out
+                } else if (alufn[3] & alufn[2]) {
+                    // Movbal operation
+                    out = my_movbal.out
+                } else if (alufn[3]) {
+                    // Padcol operation
+                    out = my_padcol.out
+                } else if (alufn[2]) {
+                    // Negate operation
+                    out = my_negate.out 
                 } else if (alufn[1]) {
                     // Multiplication operation
                     out = my_mul.mul
