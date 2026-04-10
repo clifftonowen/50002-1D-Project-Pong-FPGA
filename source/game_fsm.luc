@@ -572,7 +572,7 @@ module game_fsm (
                     game_fsm.d = GameStates.SET_BUFFER
                     
                 GameStates.PADDLE_UP:
-                    alufn = 6b001111 // PADCOLU operation
+                    alufn = 6b001010 // PADCOLU operation
                     asel = 4h0 // ra1
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
@@ -581,7 +581,7 @@ module game_fsm (
                     game_fsm.d = GameStates.SET_BUFFER
                     
                 GameStates.PADDLE_STATIONARY:
-                    alufn = 6b000011 // PADCOLS operation
+                    alufn = 6b001001 // PADCOLS operation
                     asel = 4h0 // ra1
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
@@ -590,7 +590,7 @@ module game_fsm (
                     game_fsm.d = GameStates.SET_BUFFER
                     
                 GameStates.PADDLE_ULTI:
-                    alufn = 6b000011 // PADCOLS operation
+                    alufn = 6b001001 // PADCOLS operation
                     asel = 4h0 // ra1
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
@@ -661,7 +661,7 @@ module game_fsm (
                     }
                     
                 GameStates.WALL_COL:
-                    alufn = 6b000100 // WALCOL operation
+                    alufn = 6b001000 // WALCOL operation
                     asel = 4h0 // ra1
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
@@ -670,7 +670,7 @@ module game_fsm (
                     game_fsm.d = GameStates.UPDATE_BALL_X
                     
                 GameStates.UPDATE_BALL_X:
-                    alufn = 6b001000 // MOVBALX operation
+                    alufn = 6b001100 // MOVBALX operation
                     asel = 4h0 // ra1
                     bsel = 4h0 // ra2
                     regfile_we = 1b1 // Enable write to regfile
@@ -681,7 +681,7 @@ module game_fsm (
                     game_fsm.d = GameStates.UPDATE_BALL_Y
                     
                 GameStates.UPDATE_BALL_Y:
-                    alufn = 6b001100 // MOVBALY operation
+                    alufn = 6b001101 // MOVBALY operation
                     asel = 4h0 // ra1
                     bsel = 4h0 // ra2
                     regfile_we = 1b1 // Enable write to regfile
