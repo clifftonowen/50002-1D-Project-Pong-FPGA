@@ -1,9 +1,31 @@
 module padcold (
-    input clk,  // clock
-    input rst,  // reset
-    output out
+    input a[6],    // 6-bit ball_dx_dy input ([5:3]: dx, [2:0] LSB: dy)
+    output out[6]  // 6-bit ball_dx_dy output ([5:3]: dx, [2:0] LSB: dy)
 ) {
     always {
-        out = 0
+        out = 6b001000 // Default to (1,0)
+        case (a) {
+            6b001010:
+                // (1,2) -> (-1,1)
+                out = 6b111001
+            6b001001:
+                // (1,1) -> (-2,1)
+                out = 6b110001
+            6b010001:
+                // (2,1) -> (-1,0)
+                out = 6b111000
+            6b001000:
+                // (1,0) -> (-2,-1)
+                out = 6b110111
+            6b010111:
+                // (2,-1) -> (-1,-1)
+                out = 6b111111
+            6b001111:
+                // (1,-1) -> (-1,-2)
+                out = 6b111110
+            6b001110:
+                // (1,-2) -> (-1,-2)
+                out = 6b111110
+        }
     }
 }
