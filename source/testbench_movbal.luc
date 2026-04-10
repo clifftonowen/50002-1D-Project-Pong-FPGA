@@ -23,8 +23,8 @@ testbench testbench_movbal {
         c{7d15, 6b000001, 7d15}
     })
     
-    test movbalTest {  
-        movbal.alufn = 6b001000
+    test movbalxTest {  
+        movbal.alufn2 = 0
         // 6 test cases
         repeat(i, 6){
             // Slice the 20-bit constant: [19:13] is Input A, [12:7] is Input B, [6:0] is Expected x
@@ -64,7 +64,7 @@ testbench testbench_movbal {
     })
     
     test movbalyTest {  
-        movbal.alufn = 6b001100
+        movbal.alufn2 = 1
         // 6 test cases
         repeat(i, 6){
             // Slice the 20-bit constant: [19:13] is Input A, [12:7] is Input B, [6:0] is Expected y
