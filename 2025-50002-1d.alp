@@ -152,12 +152,6 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/absolute_op.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/alu.luc"
                 }
             },
