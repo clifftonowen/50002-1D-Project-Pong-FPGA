@@ -16,11 +16,6 @@ module alchitry_top (
     
     reset_conditioner reset_cond(.clk(clk))
     
-    // Conditioners to debounce physical button presses
-    button_conditioner start_button(#CLK_FREQ($is_sim() ? 1000: 100000000), .clk(clk), .in(io_button[0]))
-    button_conditioner view_up(#CLK_FREQ($is_sim() ? 1000: 100000000), .clk(clk), .in(io_button[1]))
-    button_conditioner view_down(#CLK_FREQ($is_sim() ? 1000: 100000000), .clk(clk), .in(io_button[2]))
-    
     const CLK_FREQ = $is_sim() ? 1000 : 100000000
     
     
@@ -55,7 +50,7 @@ module alchitry_top (
         ram_mode.ball_y = 0
         ram_mode.paddle_1_y = 0
         ram_mode.paddle_2_y = 0
-        
+        data = ram_mode.data
        
     }
 }
