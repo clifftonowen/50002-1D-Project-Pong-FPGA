@@ -163,9 +163,12 @@ module game_fsm (
                     game_fsm.d = GameStates.INIT_BALL_DIRECTION
                     
                 GameStates.INIT_BALL_DIRECTION:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h5 // Constant d4
+                    bsel = 4h5 // Constant d4
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
-                    alu_wdsel = 1b1 // Write constant d0
+                    alu_wdsel = 1b0 // Write ALU output (8)
                     game_fsm.d = GameStates.INIT_PADDLE1_Y
                     
                 GameStates.INIT_PADDLE1_Y:
@@ -669,7 +672,7 @@ module game_fsm (
                     asel = 4h0 // ra1
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
-                    regfile_wa = 4h6 // Read from R6 (ball_dx_dy)
+                    regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
                     alu_wdsel = 1b0 // Write ALU output
                     game_fsm.d = GameStates.UPDATE_BALL_X
                     
@@ -693,7 +696,7 @@ module game_fsm (
                     regfile_ra2 = 4h6 // Read from R6 (ball_dx_dy)
                     regfile_wa = 4h5 // Write to R5 (ball_y)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.UPDATE_BALL_Y
+                    game_fsm.d = GameStates.CHECK_PADDLE1_BUTTONS
                 
                 GameStates.CHECK_PADDLE1_BUTTONS:
                     if (~p1_button_up & p1_button_down) {
