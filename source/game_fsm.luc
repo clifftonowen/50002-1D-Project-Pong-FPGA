@@ -103,11 +103,11 @@ module game_fsm (
     
     dff game_fsm[$width(GameStates)](#INIT(GameStates.IDLE), .clk(clk), .rst(rst))
     
-    edge_detector start_button_edge_detector(.clk(clk), .in(start_button))
-    edge_detector p1_button_up_edge_detector(.clk(clk), .in(p1_button_up))
-    edge_detector p1_button_down_edge_detector(.clk(clk), .in(p1_button_down))
-    edge_detector p2_button_up_edge_detector(.clk(clk), .in(p2_button_up))
-    edge_detector p2_button_down_edge_detector(.clk(clk), .in(p2_button_down))
+    edge_detector start_button_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(start_button))
+    edge_detector p1_button_up_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(p1_button_up))
+    edge_detector p1_button_down_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(p1_button_down))
+    edge_detector p2_button_up_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(p2_button_up))
+    edge_detector p2_button_down_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(p2_button_down))
     
     sig start_button_edge_rise
     sig p1_button_up_edge_rise

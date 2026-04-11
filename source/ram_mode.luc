@@ -17,11 +17,10 @@ module ram_mode #(
 ) {
     
     const CLK_FREQ = $is_sim() ? 1000 : 100000000
-    // how many different encodings are used? As example, we use 4 colors, hence ENCODING_AMOUNT is 4
-    const ENCODING_AMOUNT = 4 
+    // Number of different encodings used
+    const ENCODING_AMOUNT = 8
     
-    // OFF WHITE (11), OFF WHITE (10), DIM WHITE (01), OFF(00)
-    const LEDCOLOR = {24h0F0F0F, 24h0F0F0F, 24h080808, 24h000000} 
+    display_color_encoding color_encoding(#ENCODING_AMOUNT(ENCODING_AMOUNT))
     
     index_reverser index_reverser(#COLUMN_DIMENSION(COLUMN_DIMENSION), #SIZE($clog2(PIXEL_COUNT)))
     
@@ -56,6 +55,7 @@ module ram_mode #(
         //on_off_toggle.d = on_off_toggle.q
         
         // Defaults
+        display.state = cpu.state_debug
         display.address = 0        // address 0 selected by default
         movement_button.in = c{io_button[4], io_button[3], io_button[2], io_button[1], io_button[0]} // 0: p1_up, 3: p1_down, 4: p2_up, 2: p2_down
         movement_button_edge.in = movement_button.out
@@ -97,9 +97,9 @@ module ram_mode #(
         // and driver will ask for next address only when it is in the last cycle of the current pixel push 
         // it gives time for RAM to load the read data 
         display.address = index_reverser.output_address 
-
+        color_encoding.in_encoding = display.out_encoding
         
-        driver.color = LEDCOLOR[display.out_encoding] 
+        driver.color = color_encoding.color
         data = driver.data
     }
 }

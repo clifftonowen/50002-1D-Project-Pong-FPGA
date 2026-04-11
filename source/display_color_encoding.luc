@@ -1,0 +1,16 @@
+module display_color_encoding #(
+    ENCODING_AMOUNT = 8 : ENCODING_AMOUNT > 1
+) (
+    input in_encoding[$clog2(ENCODING_AMOUNT)],
+    output color[24]
+) { 
+    // Color encoding list 
+    const LEDCOLOR = {
+        24h2C16D2, 24hE20B31, 24hDEFFDE, 24h00FF00, // Medium Brown (111), Tan (110), Pink (101), Bright Red (100)
+        24h0F0F0F, 24hE4AFD7, 24h000008, 24h000000  // OFF WHITE (011), Yellow (010), Dim Green (001), OFF(000)
+    } 
+    
+    always {
+        color = LEDCOLOR[in_encoding]
+    }
+}

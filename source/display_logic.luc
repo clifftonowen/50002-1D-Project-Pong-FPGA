@@ -7,22 +7,23 @@ module display_logic#(
     ROW_DIMENSION = 32 : ROW_DIMENSION > 1,
     COLUMN_DIMENSION = 16 : COLUMN_DIMENSION > 0,
     SIZE = 9 : SIZE > 1,
-    ENCODING_AMOUNT = 4 : ENCODING_AMOUNT > 0
+    ENCODING_AMOUNT = 8 : ENCODING_AMOUNT > 0
 )(
     input clk,  // clock
     input rst,  // reset
+    input state[3],
     input paddle_1_y[4], // Read from R2
     input paddle_2_y[4], // Read from R3
     input ball_x[5],     // Read from R4
     input ball_y[4],     // Read from R5
     input address[SIZE],
-    output out_encoding[2]
+    output out_encoding[$clog2(ENCODING_AMOUNT)]
 ) {
-    const BACKGROUND_COLOR = b00 // OFF
-    const MIDDLE_COLOR = b01 // gray
-    const BALL_COLOR = b10 // white
-    const PLAYER_1_COLOR = b11 // white
-    const PLAYER_2_COLOR = b11 // white
+    const BACKGROUND_COLOR = b000 // OFF
+    const MIDDLE_COLOR = b001 // dim green
+    const BALL_COLOR = b010 // yellow
+    const PLAYER_1_COLOR = b011 // white
+    const PLAYER_2_COLOR = b011 // white
     
     const ODD_BIT_INDEX = $clog2(COLUMN_DIMENSION)
     const MASK = ODD_BIT_INDEX - 1
@@ -31,25 +32,34 @@ module display_logic#(
     sig pix_x[$clog2(COLUMN_DIMENSION)]
     sig pix_y[$clog2(ROW_DIMENSION)]
     
+    display_static_frame static_frame(#ENCODING_AMOUNT(ENCODING_AMOUNT), #SIZE(SIZE), .address(address))
+    
     always {
         out_encoding = BACKGROUND_COLOR
+        static_frame.image_select = 0
         
         pix_x = address[MASK:0]
         pix_y = address[MSB_INDEX:ODD_BIT_INDEX]
         
         // out_encoding is calculated on the fly by display logic
         
-        if (pix_x + pix_y[0] == 16) { // Is middle line
-            out_encoding = MIDDLE_COLOR
+        if (state == 3d0) {
+            if (pix_x == 29 && pix_y >= paddle_2_y && pix_y <= paddle_2_y + 4) { // is paddle 2
+                out_encoding = PLAYER_2_COLOR
+            }
+            else if (pix_x == 2 && pix_y >= paddle_1_y && pix_y <= paddle_1_y + 4) { // is paddle 1
+                out_encoding = PLAYER_1_COLOR
+            }
+            else if (pix_x == ball_x && pix_y == ball_y) { // Is ball
+                out_encoding = BALL_COLOR
+            }
+            else if (pix_x + pix_y[0] == 16) { // Is middle line
+                out_encoding = MIDDLE_COLOR
+            }
         }
-        else if (pix_x == ball_x && pix_y == ball_y) { // Is ball
-            out_encoding = BALL_COLOR
-        }
-        else if (pix_x == 2 && pix_y >= paddle_1_y && pix_y <= paddle_1_y + 4) { // is paddle 1
-            out_encoding = PLAYER_1_COLOR
-        }
-        else if (pix_x == 29 && pix_y >= paddle_2_y && pix_y <= paddle_2_y + 4) { // is paddle 2
-            out_encoding = PLAYER_2_COLOR
+        else if (state == 3d1) {
+            static_frame.image_select = 0
+            out_encoding = static_frame.out_encoding
         }
     }
 }

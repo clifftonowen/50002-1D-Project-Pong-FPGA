@@ -310,6 +310,18 @@
                     "type": "DiskFile",
                     "path": "source/display_logic.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/display_static_frame.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/display_color_encoding.luc"
+                }
             }
         ],
         "constraintFiles": [

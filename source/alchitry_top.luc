@@ -58,8 +58,8 @@ module alchitry_top (
         // 7-SEGMENT Display
         seg.values = dec_ctr.digits[3:2]
         dec_ctr.inc = 1
-        io_segment = ~seg.seg   // connect segments to the driver
-        io_select[1:0] = ~seg.sel    // connect digit select to the driver
+        io_segment = seg.seg   // connect segments to the driver
+        io_select = ~seg.sel    // connect digit select to the driver
        
     }
 }
