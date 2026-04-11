@@ -62,11 +62,11 @@ module ram_mode #(
         driver.update = 1 // refresh by default
         driver.clear = 0 // do not clear by default
         
-        cpu.p1_button_up = movement_button_edge.out[0]
-        cpu.p1_button_down = movement_button_edge.out[1]
-        cpu.p2_button_up = movement_button_edge.out[3]
-        cpu.p2_button_down = movement_button_edge.out[2]
-        cpu.start_button = movement_button_edge.out[4]
+        cpu.p1_button_up = io_button[0]
+        cpu.p1_button_down = io_button[3]
+        cpu.p2_button_up = io_button[4]
+        cpu.p2_button_down = io_button[2]
+        cpu.start_button = io_button[1]
         
         
         // Display inputs from regfile

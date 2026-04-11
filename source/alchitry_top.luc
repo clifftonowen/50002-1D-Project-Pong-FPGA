@@ -20,7 +20,7 @@ module alchitry_top (
     
     
     // Seven Segment Display Drivers
-    multi_seven_seg seg(.clk(clk), .rst(rst))
+    multi_seven_seg seg(#DIGITS(2), .clk(clk), .rst(rst))
     multi_decimal_counter dec_ctr(.clk(clk), .rst(rst))
     
     // Beta CPU (Datapath) declaration
@@ -44,7 +44,7 @@ module alchitry_top (
         
         dec_ctr.inc = 0
         dec_ctr.load_zero = 0
-        seg.values = {4h0, 4h0, 4h0, 4h0}
+        seg.values = {4h0, 4h0}
         
         ram_mode.ball_x = 0
         ram_mode.ball_y = 0
@@ -53,6 +53,13 @@ module alchitry_top (
         data = ram_mode.data
         
         io_led[0][1:0] = ram_mode.state_debug[1:0]
+        io_led[1][4:0] = io_button
+        
+        // 7-SEGMENT Display
+        seg.values = dec_ctr.digits[3:2]
+        dec_ctr.inc = 1
+        io_segment = ~seg.seg   // connect segments to the driver
+        io_select[1:0] = ~seg.sel    // connect digit select to the driver
        
     }
 }

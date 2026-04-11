@@ -25,7 +25,7 @@ module beta_cpu (
     regfile_unit regfile_system(.clk(clk), .rst(rst))
     
     // Slow clock counter (1000 / 2^9) for fsm
-    counter slow_clock(#DIV($is_sim() ? 9 : 27), .clk(clk), .rst(rst), #SIZE(1))
+    counter slow_clock(#DIV($is_sim() ? 9 : 25), .clk(clk), .rst(rst), #SIZE(1))
     edge_detector slowclk_edge(#RISE(1), #FALL(0), .clk(clk), .in(slow_clock.value))
     
     sig asel_out[32]
