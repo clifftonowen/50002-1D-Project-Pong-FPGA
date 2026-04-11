@@ -29,7 +29,6 @@ module game_fsm (
         INIT_PADDLE1_Y, 
         INIT_PADDLE2_Y, 
         INIT_BALL_BUFFER, 
-        WAIT_SLOWCLK, 
         // Check scoring and wins
         CHECK_WINCON_P1, 
         BRANCH_WINCON_P1, 
@@ -85,7 +84,6 @@ module game_fsm (
         UPDATE_BALL_X,
         UPDATE_BALL_Y,
         // Move paddle1
-        CHECK_PADDLE1_BUTTONS,
         CHECK_PADDLE1_LOBOUND,
         BRANCH_PADDLE1_LOBOUND,
         PADDLE1_Y_SUB,
@@ -93,7 +91,6 @@ module game_fsm (
         BRANCH_PADDLE1_UPBOUND,
         PADDLE1_Y_ADD,
         // Move paddle2
-        CHECK_PADDLE2_BUTTONS,
         CHECK_PADDLE2_LOBOUND,
         BRANCH_PADDLE2_LOBOUND,
         PADDLE2_Y_SUB,
@@ -101,12 +98,31 @@ module game_fsm (
         BRANCH_PADDLE2_UPBOUND,
         PADDLE2_Y_ADD,
         
-        CHECK_RESET
+        IDLE_FRAME
     }
     
     dff game_fsm[$width(GameStates)](#INIT(GameStates.IDLE), .clk(clk), .rst(rst))
     
+    edge_detector start_button_edge_detector(.clk(clk), .in(start_button))
+    edge_detector p1_button_up_edge_detector(.clk(clk), .in(p1_button_up))
+    edge_detector p1_button_down_edge_detector(.clk(clk), .in(p1_button_down))
+    edge_detector p2_button_up_edge_detector(.clk(clk), .in(p2_button_up))
+    edge_detector p2_button_down_edge_detector(.clk(clk), .in(p2_button_down))
+    
+    sig start_button_edge_rise
+    sig p1_button_up_edge_rise
+    sig p1_button_down_edge_rise
+    sig p2_button_up_edge_rise
+    sig p2_button_down_edge_rise
+    
     always {
+        // Edge detector signals
+        start_button_edge_rise = start_button_edge_detector.out
+        p1_button_up_edge_rise = p1_button_up_edge_detector.out
+        p1_button_down_edge_rise = p1_button_down_edge_detector.out
+        p2_button_up_edge_rise = p2_button_up_edge_detector.out
+        p2_button_down_edge_rise = p2_button_down_edge_detector.out
+        
         // Default values unless overriden
         state_debug = 3d0
         alufn = 6b0
@@ -128,7 +144,7 @@ module game_fsm (
                 GameStates.IDLE:
                     state_debug = 3h1
                     // Wait for start button press
-                    if (start_button) {
+                    if (start_button_edge_rise) {
                         game_fsm.d = GameStates.INIT_SCORE_P1
                     }
                     
@@ -193,14 +209,7 @@ module game_fsm (
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_wa = 4h7 // Write to R7 (ball_bffer)
                     alu_wdsel = 1b1 // Write constant d0
-                    game_fsm.d = GameStates.WAIT_SLOWCLK
-                    
-                GameStates.WAIT_SLOWCLK: 
-                    state_debug = 3d2
-                    // Wait for slowclk rising edge
-                    if (slowclk_edge) {
-                        game_fsm.d = GameStates.CHECK_WINCON_P1
-                    }
+                    game_fsm.d = GameStates.CHECK_WINCON_P1
                     
                 GameStates.CHECK_WINCON_P1:
                     // Check if ball_x >= 30
@@ -696,21 +705,7 @@ module game_fsm (
                     regfile_ra2 = 4h6 // Read from R6 (ball_dx_dy)
                     regfile_wa = 4h5 // Write to R5 (ball_y)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.CHECK_PADDLE1_BUTTONS
-                
-                GameStates.CHECK_PADDLE1_BUTTONS:
-                    if (~p1_button_up & p1_button_down) {
-                        // P1 press ONLY down button
-                        game_fsm.d = GameStates.CHECK_PADDLE1_LOBOUND
-                    }
-                    if (p1_button_up & ~p1_button_down) {
-                        // P1 press ONLY up button
-                        game_fsm.d = GameStates.CHECK_PADDLE1_UPBOUND
-                    }
-                    if (~(p1_button_up ^ p1_button_down)) {
-                        // P1 either press both buttons or none
-                        game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
-                    }
+                    game_fsm.d = GameStates.IDLE_FRAME
                     
                 GameStates.CHECK_PADDLE1_LOBOUND:
                     // Check if paddle1_y > 0
@@ -730,7 +725,7 @@ module game_fsm (
                         game_fsm.d = GameStates.PADDLE1_Y_SUB
                     }
                     else {
-                        game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                        game_fsm.d = GameStates.IDLE_FRAME
                     }
                     
                 GameStates.PADDLE1_Y_SUB:
@@ -741,7 +736,7 @@ module game_fsm (
                     regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
                     regfile_wa = 4h2 // Write to R2 (paddle1_y)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    game_fsm.d = GameStates.IDLE_FRAME
                     
                 GameStates.CHECK_PADDLE1_UPBOUND:
                     // Check if paddle1_y < 11
@@ -761,7 +756,7 @@ module game_fsm (
                         game_fsm.d = GameStates.PADDLE1_Y_ADD
                     }
                     else {
-                        game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                        game_fsm.d = GameStates.IDLE_FRAME
                     }
                     
                 GameStates.PADDLE1_Y_ADD:
@@ -772,21 +767,8 @@ module game_fsm (
                     regfile_ra1 = 4h2 // Read from R2 (paddle1_y)
                     regfile_wa = 4h2 // Write to R2 (paddle1_y)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.CHECK_PADDLE2_BUTTONS
+                    game_fsm.d = GameStates.IDLE_FRAME
                     
-                GameStates.CHECK_PADDLE2_BUTTONS:
-                    if (~p2_button_up & p2_button_down) {
-                        // P2 press ONLY down button
-                        game_fsm.d = GameStates.CHECK_PADDLE2_LOBOUND
-                    }
-                    if (p2_button_up & ~p2_button_down) {
-                        // P2 press ONLY up button
-                        game_fsm.d = GameStates.CHECK_PADDLE2_UPBOUND
-                    }
-                    if (~(p2_button_up ^ p2_button_down)) {
-                        // P2 either press both buttons or none
-                        game_fsm.d = GameStates.CHECK_RESET
-                    }
                     
                 GameStates.CHECK_PADDLE2_LOBOUND:
                     // Check if paddle2_y > 0
@@ -806,7 +788,7 @@ module game_fsm (
                         game_fsm.d = GameStates.PADDLE2_Y_SUB
                     }
                     else {
-                        game_fsm.d = GameStates.CHECK_RESET
+                        game_fsm.d = GameStates.IDLE_FRAME
                     }
                     
                 GameStates.PADDLE2_Y_SUB:
@@ -817,7 +799,7 @@ module game_fsm (
                     regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
                     regfile_wa = 4h3 // Write to R3 (paddle2_y)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.CHECK_RESET
+                    game_fsm.d = GameStates.IDLE_FRAME
                     
                 GameStates.CHECK_PADDLE2_UPBOUND:
                     // Check if paddle2_y < 11
@@ -837,7 +819,7 @@ module game_fsm (
                         game_fsm.d = GameStates.PADDLE2_Y_ADD
                     }
                     else {
-                        game_fsm.d = GameStates.CHECK_RESET
+                        game_fsm.d = GameStates.IDLE_FRAME
                     }
                     
                 GameStates.PADDLE2_Y_ADD:
@@ -848,16 +830,31 @@ module game_fsm (
                     regfile_ra1 = 4h3 // Read from R3 (paddle2_y)
                     regfile_wa = 4h3 // Write to R3 (paddle2_y)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.CHECK_RESET
+                    game_fsm.d = GameStates.IDLE_FRAME
                     
-                GameStates.CHECK_RESET:
-                    if (start_button) {
+                GameStates.IDLE_FRAME:
+                    if (slowclk_edge){
+                        // Loop game logic
+                        game_fsm.d = GameStates.CHECK_WINCON_P1
+                    }
+                    else if (start_button_edge_rise) {
                         // Reset the game
                         game_fsm.d = GameStates.IDLE
                     }
-                    else {
-                        // Loop game logic
-                        game_fsm.d = GameStates.WAIT_SLOWCLK
+                    else if (p1_button_up_edge_rise) {
+                        game_fsm.d = GameStates.CHECK_PADDLE1_UPBOUND
+                        
+                    }
+                    else if (p1_button_down_edge_rise) {
+                        game_fsm.d = GameStates.CHECK_PADDLE1_LOBOUND
+                        
+                    }
+                    else if (p2_button_up_edge_rise) {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_UPBOUND
+                    }
+                    else if (p2_button_down_edge_rise) {
+                        game_fsm.d = GameStates.CHECK_PADDLE2_LOBOUND
+                        
                     }
             }
         }

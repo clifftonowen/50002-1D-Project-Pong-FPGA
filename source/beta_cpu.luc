@@ -9,6 +9,8 @@ module beta_cpu (
     input p2_button_down,
     
     output state_debug[3],
+    output p1_score[3],   // Read from R0
+    output p2_score[3],   // Read from R1
     output paddle_1_y[4], // Read from R2
     output paddle_2_y[4], // Read from R3
     output ball_x[5],     // Read from R4
@@ -63,6 +65,8 @@ module beta_cpu (
         regfile_system.we = game_fsm.regfile_we
         regfile_system.wdsel_out = wdsel_out
         
+        p1_score = regfile_system.r0_data[2:0]
+        p2_score = regfile_system.r1_data[2:0]
         paddle_1_y = regfile_system.r2_data[3:0]
         paddle_2_y = regfile_system.r3_data[3:0]
         ball_x = regfile_system.r4_data[4:0]
