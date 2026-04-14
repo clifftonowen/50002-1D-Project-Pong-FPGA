@@ -46,8 +46,11 @@ module display_logic#(
     
     display_static_frame static_frame(#ENCODING_AMOUNT(ENCODING_AMOUNT), #SIZE(SIZE), .address(address))
     
+    // For animation
+    counter animation_clk(#DIV($is_sim() ? 9 : 24), .clk(clk), .rst(rst), #SIZE(2))
+    
     // For lights out mode
-    counter lights_out(#DIV($is_sim() ? 9 : 25), .clk(clk), .rst(rst), #SIZE(1))
+    counter lights_out(#DIV($is_sim() ? 9 : 26), .clk(clk), .rst(rst), #SIZE(1))
     
     // For Clone Mode
     sig displacement[5]
@@ -157,12 +160,30 @@ module display_logic#(
         // Logic on main menu (IDLE)
         else if (state == 3h1) {
             case (game_mode) {
-                d0: static_frame.image_select = 5b00000 // Default Mode: Gorilla 0
+                d0: // Default Mode
+                    static_frame.image_select = 5b01000 // Gorilla_Thump_L
+                    if (animation_clk.value[0]) {
+                        static_frame.image_select = 5b01001 // Gorilla_Thump_R
+                    }
                 d1: static_frame.image_select = 5b00001 // Shadow Mode:  Black Gorilla
                 d2: static_frame.image_select = 5b00101 // Squash Mode:  Squash
                 d3: static_frame.image_select = 5b00001 // Ghost Mode:   Black Gorilla
-                d4: static_frame.image_select = 5b00111 // Lights Out Mode: Press start
-                d5: static_frame.image_select = 5b00001 // Clone Mode:   Black Gorilla
+                d4: // Lights Out Mode
+                    static_frame.image_select = 5b01000 // Gorilla_Thump_L
+                    if (animation_clk.value[0]) {
+                        static_frame.image_select = 5b01001 // Gorilla_Thump_R
+                    }
+                    if (animation_clk.value[1]) {
+                        static_frame.image_select = 5b11000 // Nothing
+                    }
+                d5: // Clone Mode
+                    static_frame.image_select = 5b00000
+                    if (animation_clk.value == 2b01) {
+                        static_frame.image_select = 5b00100
+                    }
+                    else if (animation_clk.value == 2b10) {
+                        static_frame.image_select = 5b00110
+                    }
             }
             out_encoding = static_frame.out_encoding
         }
