@@ -17,7 +17,8 @@ module regfile_unit (
     output r2_data[32],
     output r3_data[32],
     output r4_data[32],
-    output r5_data[32]
+    output r5_data[32],
+    output r9_data[32]
 ) {
     
     regfile_memory regfile(.clk(clk), .rst(rst))
@@ -34,6 +35,7 @@ module regfile_unit (
         r3_data = regfile.debug_r3
         r4_data = regfile.debug_r4
         r5_data = regfile.debug_r5
+        r9_data = regfile.debug_r9
         
         
         //*****REGFILE*******//

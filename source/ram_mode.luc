@@ -12,13 +12,16 @@ module ram_mode #(
     input ball_x[5],     // Read from R4
     input ball_y[4],     // Read from R5
     
+    output p1_score[3],   // Read from R0
+    output p2_score[3],   // Read from R1
     output state_debug[3],
-    output data
+    output data,
+    output buzz[32]
 ) {
     
     const CLK_FREQ = $is_sim() ? 1000 : 100000000
     // Number of different encodings used
-    const ENCODING_AMOUNT = 8
+    const ENCODING_AMOUNT = 24
     
     display_color_encoding color_encoding(#ENCODING_AMOUNT(ENCODING_AMOUNT))
     
@@ -33,6 +36,7 @@ module ram_mode #(
 
             ws2812b_driver driver(#PIXEL_COUNT(PIXEL_COUNT)) 
             //dff on_off_toggle
+            
         }
     }
 
@@ -50,6 +54,9 @@ module ram_mode #(
     always {
         data = 0
         state_debug = cpu.state_debug
+        p1_score = cpu.p1_score
+        p2_score = cpu.p2_score
+        buzz = cpu.buzz
         
         // DFF setups
         //on_off_toggle.d = on_off_toggle.q
@@ -74,6 +81,13 @@ module ram_mode #(
         display.ball_y = cpu.ball_y
         display.paddle_1_y = cpu.paddle_1_y
         display.paddle_2_y = cpu.paddle_2_y
+        display.game_mode = cpu.game_mode
+        // Display inputs from buttons
+        display.p1_button_up = movement_button.out[0]
+        display.p1_button_down = movement_button.out[3]
+        display.p2_button_up = movement_button.out[4]
+        display.p2_button_down = movement_button.out[2]
+        
         
         
         // the matrix we use has bottom left as 0,0

@@ -11,6 +11,7 @@ module regfile_memory (
     output debug_r3[32], // Fixed Register for paddle_2_y
     output debug_r4[32], // Fixed Register for ball_x
     output debug_r5[32], // Fixed Register for ball_y
+    output debug_r9[32], // Fixed Register for game_mode
     input wa[5],
     input wd[32],
     input we
@@ -47,5 +48,6 @@ module regfile_memory (
         debug_r3 = registers.q[3]
         debug_r4 = registers.q[4]
         debug_r5 = registers.q[5]
+        debug_r9 = registers.q[9]
     }
 }

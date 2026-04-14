@@ -6,8 +6,13 @@ module display_color_encoding #(
 ) { 
     // Color encoding list 
     const LEDCOLOR = {
-        24h2C16D2, 24hE20B31, 24hDEFFDE, 24h00FF00, // Medium Brown (111), Tan (110), Pink (101), Bright Red (100)
-        24h0F0F0F, 24hE4AFD7, 24h000008, 24h000000  // OFF WHITE (011), Yellow (010), Dim Green (001), OFF(000)
+        24hd1e487, 24ha3a5c7, 24hC00C44, 24h0060f0, // Other Squash Color (10111), Squash Color (10110), Dim Yellow (10101), Dark Green (10100)
+        24h0060f7, 24h7f9050, 24hBBBBBB, 24h000000, // (10011), Blue (10010), DIMMER WHITE (10001), (10000)
+        
+        24h307262, 24h61a376, 24h20a031, 24hC0C0C0, // (1111), Green Shade (1110), Some Greenish (1101), DIM WHITE (1100)
+        24h005533, 24h114422, 24h23679A, 24h553311, // Light tan (1011), Light Brown (1010), Cream (1001), Dark Brown (1000)
+        24h062211, 24h114911, 24hDEFFDE, 24h00FF00, // Medium Brown (111), Tan (110), Pink (101), Bright Red (100)
+        24h0F0F0F, 24hF08622, 24h0000F0, 24h000000  // OFF WHITE (011), Yellow (010), Dim Green (001), OFF(000)
     } 
     
     always {

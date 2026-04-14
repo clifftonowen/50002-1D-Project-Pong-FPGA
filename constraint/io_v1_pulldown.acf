@@ -72,4 +72,5 @@ PINOUT(V1), STANDARD(LVCMOS33) {
     pin io_segment[7] A49
     
     pin data C40
+    pin buzzer_out C42
 }

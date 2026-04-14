@@ -14,7 +14,10 @@ module beta_cpu (
     output paddle_1_y[4], // Read from R2
     output paddle_2_y[4], // Read from R3
     output ball_x[5],     // Read from R4
-    output ball_y[4]      // Read from R5
+    output ball_y[5],     // Read from R5
+    output game_mode[3],  // Read from R9
+    
+    output buzz[32]
 ) {
     
     game_fsm game_fsm(.clk(clk), .rst(rst),
@@ -56,6 +59,7 @@ module beta_cpu (
         //***** CONTROL unit (Game FSM) ******// 
         game_fsm.slowclk_edge = slowclk_edge.out
         game_fsm.regfile_rd2 = regfile_system.mwd
+        buzz = game_fsm.buzz
         
         
         //***** REGFILE unit *****//
@@ -70,7 +74,8 @@ module beta_cpu (
         paddle_1_y = regfile_system.r2_data[3:0]
         paddle_2_y = regfile_system.r3_data[3:0]
         ball_x = regfile_system.r4_data[4:0]
-        ball_y = regfile_system.r5_data[3:0]
+        ball_y = regfile_system.r5_data[4:0]
+        game_mode = regfile_system.r9_data[2:0]
         
         
         //****** ALU + WDSEL unit *******//

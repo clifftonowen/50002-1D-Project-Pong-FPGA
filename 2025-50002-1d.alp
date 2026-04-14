@@ -322,6 +322,12 @@
                     "type": "DiskFile",
                     "path": "source/display_color_encoding.luc"
                 }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/buzzer_driver.luc"
+                }
             }
         ],
         "constraintFiles": [

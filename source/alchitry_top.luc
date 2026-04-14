@@ -9,7 +9,8 @@ module alchitry_top (
     output io_segment[8],   
     output io_select[4],    
     output led[8],
-    output data
+    output data,
+    output buzzer_out
 ) {
     
     sig rst                
@@ -26,8 +27,12 @@ module alchitry_top (
     // Beta CPU (Datapath) declaration
     //beta_cpu cpu(.clk(clk), .rst(rst))
     
+    sig score_1[4]
+    sig score_2[4]
+    
     /// ##### DELETE THIS LATER ##################################
     ram_mode ram_mode(.clk(clk), .rst(rst), .io_button(io_button))
+    buzzer_driver buzzer_driver(.clk(clk), .rst(rst))
     /// ##### DELETE THIS LATER ##################################
     
     always {
@@ -41,6 +46,12 @@ module alchitry_top (
         led = 8h00
         usb_tx = usb_rx
         data = 0
+        buzzer_out = 0
+        
+        // Buzzer logic
+        buzzer_driver.update = |ram_mode.buzz
+        buzzer_driver.duration = ram_mode.buzz
+        buzzer_out = buzzer_driver.buzzer_out
         
         dec_ctr.inc = 0
         dec_ctr.load_zero = 0
@@ -56,8 +67,9 @@ module alchitry_top (
         io_led[1][4:0] = io_button
         
         // 7-SEGMENT Display
-        seg.values = dec_ctr.digits[3:2]
-        dec_ctr.inc = 1
+        score_1 = c{1b0, ram_mode.p1_score}
+        score_2 = c{1b0, ram_mode.p2_score}
+        seg.values = c{{score_2}, {score_1}}
         io_segment = seg.seg   // connect segments to the driver
         io_select = ~seg.sel    // connect digit select to the driver
        

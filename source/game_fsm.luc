@@ -16,10 +16,20 @@ module game_fsm (
     output regfile_ra2[4],
     output regfile_we, 
     output alu_wdsel,
-    output state_debug[3]
+    output state_debug[3],
+    output buzz[32]
 ) {
     enum GameStates {
         IDLE, 
+        // Game Mode Settings
+        SCROLL_UP_MODE, 
+        CHECK_UP_OVERFLOW, 
+        BRANCH_UP_OVERFLOW,
+        SET_MODE_MIN, 
+        SCROLL_DOWN_MODE, 
+        CHECK_DOWN_OVERFLOW, 
+        BRANCH_DOWN_OVERFLOW, 
+        SET_MODE_MAX,  
         // Game Initialization
         INIT_SCORE_P1, 
         INIT_SCORE_P2, 
@@ -72,7 +82,10 @@ module game_fsm (
         PADDLE_UP,
         PADDLE_STATIONARY,
         PADDLE_ULTI,
-        ULTI_UPDATEPOS,
+        ULT_CHECK_BALL_POS,
+        BRANCH_ULT_CHECK_POS,
+        ULT_BALL_LEFT,
+        ULT_BALL_RIGHT,
         SET_BUFFER,
         // Calculate post-wall collision ball angle
         CHECK_WALLCOL_TOP,
@@ -133,6 +146,7 @@ module game_fsm (
         regfile_ra2 = 4b0
         regfile_we = 1b0
         alu_wdsel = 1b0
+        buzz = 0
         
         game_fsm.d = game_fsm.q
         
@@ -147,6 +161,89 @@ module game_fsm (
                     if (start_button_edge_rise) {
                         game_fsm.d = GameStates.INIT_SCORE_P1
                     }
+                    if (p1_button_up_edge_rise | p2_button_up_edge_rise) {
+                        game_fsm.d = GameStates.SCROLL_UP_MODE
+                    }
+                    if (p1_button_down_edge_rise | p2_button_down_edge_rise) {
+                        game_fsm.d = GameStates.SCROLL_DOWN_MODE
+                    }
+            
+                GameStates.SCROLL_UP_MODE:
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h9 // Read from R0 (p1_score)
+                    regfile_wa = 4h9 // Write to R9 (game_mode)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_UP_OVERFLOW
+            
+                GameStates.CHECK_UP_OVERFLOW:
+                    // Check if game_mode > 5
+                    alufn = 6b110101 // CMPLT operation
+                    asel = 4h6 // Constant d5
+                    bsel = 4h0 // ra2
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra2 = 4h9 // Read from R9 (game_mode)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_UP_OVERFLOW
+            
+                GameStates.BRANCH_UP_OVERFLOW:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        game_fsm.d = GameStates.SET_MODE_MIN
+                    }
+                    else {
+                        game_fsm.d = GameStates.IDLE
+                    }
+                    
+                GameStates.SET_MODE_MIN: 
+                    // Set game_mode to 0
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h9 // Write to R9 (game_mode)
+                    alu_wdsel = 1b1 // Write constant d0
+                    game_fsm.d = GameStates.IDLE
+                    
+                GameStates.SCROLL_DOWN_MODE:
+                    alufn = 6b000001 // SUB operation
+                    asel = 4h0 // ra1
+                    bsel = 4h2 // Constant d1
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h9 // Read from R0 (p1_score)
+                    regfile_wa = 4h9 // Write to R9 (game_mode)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.CHECK_DOWN_OVERFLOW
+            
+                GameStates.CHECK_DOWN_OVERFLOW:
+                    // Check if game_mode < 0
+                    alufn = 6b110101 // CMPLT operation
+                    asel = 4h0 // ra1
+                    bsel = 4h1 // Constant d0
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h9 // Read from R9 (game_mode)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_DOWN_OVERFLOW
+            
+                GameStates.BRANCH_DOWN_OVERFLOW:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        game_fsm.d = GameStates.SET_MODE_MAX
+                    }
+                    else {
+                        game_fsm.d = GameStates.IDLE
+                    }
+                    
+                GameStates.SET_MODE_MAX: 
+                    // Set game_mode to 5
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h6 // Constant d5
+                    bsel = 4h1 // Constant d0
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h9 // Write to R9 (game_mode)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.IDLE
                     
                 GameStates.INIT_SCORE_P1:
                     regfile_we = 1b1 // Enable write to regfile
@@ -266,6 +363,7 @@ module game_fsm (
                     
                 GameStates.WIN_P1:
                     // Wait for start button press
+                    state_debug = 3h2
                     if (start_button) {
                         game_fsm.d = GameStates.IDLE
                     }
@@ -324,6 +422,7 @@ module game_fsm (
                     }
                     
                 GameStates.WIN_P2:
+                    state_debug = 3h3
                     // Wait for start button press
                     if (start_button) {
                         game_fsm.d = GameStates.IDLE
@@ -612,17 +711,49 @@ module game_fsm (
                     regfile_ra1 = 4h6 // Read from R6 (ball_dx_dy)
                     regfile_wa = 4h6 // Write to R6 (ball_dx_dy)
                     alu_wdsel = 1b0 // Write ALU output
-                    game_fsm.d = GameStates.ULTI_UPDATEPOS
+                    game_fsm.d = GameStates.ULT_CHECK_BALL_POS
                     
-                GameStates.ULTI_UPDATEPOS:
-                    // Set ball_x to 16
+                GameStates.ULT_CHECK_BALL_POS:
+                    // Check if ball_x <= 16
+                    alufn = 6b110111 // CMPLE operation
+                    asel = 4h0 // ra1
+                    bsel = 4h8 // Constant 16
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_ra1 = 4h4 // Read from R4 (ball_x)
+                    regfile_wa = 4h8 // Write to R8 (Temporary Register)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.BRANCH_ULT_CHECK_POS
+                    
+                GameStates.BRANCH_ULT_CHECK_POS:
+                    regfile_ra2 = 4h8 // Read from R8 (Temporary Register)
+                    if (regfile_rd2) {
+                        // Ball within paddle2 upper collision boundary
+                        game_fsm.d = GameStates.ULT_BALL_LEFT
+                    }
+                    else {
+                        game_fsm.d = GameStates.ULT_BALL_RIGHT
+                    }
+                    
+                GameStates.ULT_BALL_LEFT:
+                    // Set ball_x to 12
                     alufn = 6b000000 // ADD operation
-                    asel = 4h8 // Constant d16
-                    bsel = 4h1 // Constant d0
+                    asel = 4h2 // Constant d1
+                    bsel = 4h7 // Constant d11
                     regfile_we = 1b1 // Enable write to regfile
                     regfile_wa = 4h4 // Write to R4 (ball_x)
                     alu_wdsel = 1b0 // Write ALU output
                     game_fsm.d = GameStates.SET_BUFFER
+                    
+                GameStates.ULT_BALL_RIGHT:
+                    // Set ball_x to 12
+                    alufn = 6b000000 // ADD operation
+                    asel = 4h4 // Constant d3
+                    bsel = 4h8 // Constant d16
+                    regfile_we = 1b1 // Enable write to regfile
+                    regfile_wa = 4h4 // Write to R4 (ball_x)
+                    alu_wdsel = 1b0 // Write ALU output
+                    game_fsm.d = GameStates.SET_BUFFER
+                    
                     
                 GameStates.SET_BUFFER:
                     alufn = 6b000000 // ADD operation
@@ -856,6 +987,10 @@ module game_fsm (
                         game_fsm.d = GameStates.CHECK_PADDLE2_LOBOUND
                         
                     }
+                    
+                default:
+                    // Default case if invalid state
+                    game_fsm.d = GameStates.IDLE
             }
         }
     }

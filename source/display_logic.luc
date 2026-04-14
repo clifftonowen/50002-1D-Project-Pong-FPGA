@@ -15,7 +15,14 @@ module display_logic#(
     input paddle_1_y[4], // Read from R2
     input paddle_2_y[4], // Read from R3
     input ball_x[5],     // Read from R4
-    input ball_y[4],     // Read from R5
+    input ball_y[5],     // Read from R5
+    input game_mode[3],  // Read from R9
+    
+    input p1_button_up, 
+    input p1_button_down,
+    input p2_button_up, 
+    input p2_button_down,
+    
     input address[SIZE],
     output out_encoding[$clog2(ENCODING_AMOUNT)]
 ) {
@@ -24,6 +31,11 @@ module display_logic#(
     const BALL_COLOR = b010 // yellow
     const PLAYER_1_COLOR = b011 // white
     const PLAYER_2_COLOR = b011 // white
+    const RED = b100 // Red
+    const FOG_COLOR = b1111 // Yellowish
+    const BLUE = b10010
+    const DIM_WHITE = b1100 // For Ghost Mode
+    const DIM_YELLOW = b10101 // For the clone ball
     
     const ODD_BIT_INDEX = $clog2(COLUMN_DIMENSION)
     const MASK = ODD_BIT_INDEX - 1
@@ -34,6 +46,12 @@ module display_logic#(
     
     display_static_frame static_frame(#ENCODING_AMOUNT(ENCODING_AMOUNT), #SIZE(SIZE), .address(address))
     
+    // For lights out mode
+    counter lights_out(#DIV($is_sim() ? 9 : 25), .clk(clk), .rst(rst), #SIZE(1))
+    
+    // For Clone Mode
+    sig displacement[5]
+    
     always {
         out_encoding = BACKGROUND_COLOR
         static_frame.image_select = 0
@@ -41,24 +59,119 @@ module display_logic#(
         pix_x = address[MASK:0]
         pix_y = address[MSB_INDEX:ODD_BIT_INDEX]
         
-        // out_encoding is calculated on the fly by display logic
+        displacement = 0
         
-        if (state == 3d0) {
-            if (pix_x == 29 && pix_y >= paddle_2_y && pix_y <= paddle_2_y + 4) { // is paddle 2
-                out_encoding = PLAYER_2_COLOR
+        // out_encoding is calculated on the fly by display logic
+        // Game Modes:
+        // 0: Default Mode
+        // 1: Shadow Mode
+        // 2: Squash Mode
+        // 3: Ghost Mode
+        // 4: Lights Out Mode
+        // 5: Clone Mode
+        if (game_mode == 1) {
+            out_encoding = FOG_COLOR
+        }
+        else if (game_mode == 2) {
+            pix_x = pix_x + 16
+        }
+        else if (game_mode == 3) {
+            out_encoding = DIM_WHITE
+        }
+        else if (game_mode == 5) {
+            displacement = 27
+        }
+        
+        // Logic on game screen
+        if (state == 3h0) {
+            if (game_mode == 1 && pix_x >= 10 && pix_x <= 21) {
+                // Logic only for Shadow Mode (Cover the middle of the screen)
+                out_encoding = BACKGROUND_COLOR
             }
-            else if (pix_x == 2 && pix_y >= paddle_1_y && pix_y <= paddle_1_y + 4) { // is paddle 1
-                out_encoding = PLAYER_1_COLOR
+            else if (pix_x == 29 - displacement && pix_y >= paddle_2_y && pix_y <= paddle_2_y + 4) { // is paddle 2
+                if (game_mode == 0 || game_mode == 2 || game_mode > 3) {
+                    out_encoding = PLAYER_2_COLOR
+                }
+                else if (game_mode == 1) {
+                    out_encoding = BACKGROUND_COLOR
+                }
+                // Making the edges of the paddle Red
+                if (p2_button_down && pix_y == paddle_2_y) {
+                    out_encoding = RED
+                }
+                if (p2_button_up && pix_y == paddle_2_y + 4) {
+                    out_encoding = RED
+                }
             }
-            else if (pix_x == ball_x && pix_y == ball_y) { // Is ball
-                out_encoding = BALL_COLOR
+            else if (pix_x == 2 + displacement && pix_y >= paddle_1_y && pix_y <= paddle_1_y + 4) { // is paddle 1
+                if (game_mode == 0 || game_mode == 2 || game_mode > 3) {
+                    out_encoding = PLAYER_1_COLOR
+                }
+                else if (game_mode == 1){
+                    out_encoding = BACKGROUND_COLOR
+                }
+                // Making the edges of the paddle Red
+                if (p1_button_down && pix_y == paddle_1_y) {
+                    out_encoding = RED
+                }
+                if (p1_button_up && pix_y == paddle_1_y + 4) {
+                    out_encoding = RED
+                }
+                
             }
-            else if (pix_x + pix_y[0] == 16) { // Is middle line
+            else if (pix_x == ball_x && pix_y == ball_y && ball_y[4] == 0) { // Is ball
+                if (game_mode == 0 || game_mode > 3) {
+                    out_encoding = BALL_COLOR
+                }
+                else if (game_mode == 1){
+                    out_encoding = BACKGROUND_COLOR
+                }
+                else if (game_mode == 2){
+                    out_encoding = BLUE
+                }
+                else if (game_mode == 3){
+                    out_encoding = RED
+                }
+            }
+            else if (game_mode == 5 && pix_x == ball_x && pix_y == 15 - ball_y && ball_y[4] == 0) {
+                // Logic only for Clone Mode (Clone ball)
+                out_encoding = DIM_YELLOW
+            }
+            else if (game_mode == 2) {
+                // Logic only for Squash mode, making the red line
+                if (pix_x == 0 || pix_x == 31) {
+                    out_encoding = RED
+                }
+            }
+            else if (pix_x + pix_y[0] == 16 && game_mode != 2) { // Is middle line
                 out_encoding = MIDDLE_COLOR
             }
+            
+            if (game_mode == 4 && lights_out.value) {
+                // Logic only for Lights Out mode
+                out_encoding = BACKGROUND_COLOR
+            }
         }
-        else if (state == 3d1) {
-            static_frame.image_select = 0
+        // Logic on main menu (IDLE)
+        else if (state == 3h1) {
+            case (game_mode) {
+                d0: static_frame.image_select = 5b00000 // Default Mode: Gorilla 0
+                d1: static_frame.image_select = 5b00001 // Shadow Mode:  Black Gorilla
+                d2: static_frame.image_select = 5b00101 // Squash Mode:  Squash
+                d3: static_frame.image_select = 5b00001 // Ghost Mode:   Black Gorilla
+                d4: static_frame.image_select = 5b00111 // Lights Out Mode: Press start
+                d5: static_frame.image_select = 5b00001 // Clone Mode:   Black Gorilla
+            }
+            out_encoding = static_frame.out_encoding
+        }
+        // Player 1 Win
+        else if (state == 3h2) {
+            static_frame.image_select = 5b00010
+            out_encoding = static_frame.out_encoding
+        }
+        // Player 2 Win
+        else if (state == 3h3) {
+            static_frame.image_select = 5b00011
             out_encoding = static_frame.out_encoding
         }
     }
