@@ -9,31 +9,20 @@ module alchitry_top (
     output io_segment[8],   
     output io_select[4],    
     output led[8],
-    output data,
-    output buzzer_out
+    output data
 ) {
-    
     sig rst                
     
     reset_conditioner reset_cond(.clk(clk))
     
-    const CLK_FREQ = $is_sim() ? 1000 : 100000000
-    
-    
     // Seven Segment Display Drivers
     multi_seven_seg seg(#DIGITS(2), .clk(clk), .rst(rst))
-    multi_decimal_counter dec_ctr(.clk(clk), .rst(rst))
     
-    // Beta CPU (Datapath) declaration
-    //beta_cpu cpu(.clk(clk), .rst(rst))
+    // Game Datapath declaration
+    game_datapath game_datapath(.clk(clk), .rst(rst))
     
     sig score_1[4]
     sig score_2[4]
-    
-    /// ##### DELETE THIS LATER ##################################
-    ram_mode ram_mode(.clk(clk), .rst(rst), .io_button(io_button))
-    buzzer_driver buzzer_driver(.clk(clk), .rst(rst))
-    /// ##### DELETE THIS LATER ##################################
     
     always {
         reset_cond.in = ~rst_n
@@ -46,31 +35,20 @@ module alchitry_top (
         led = 8h00
         usb_tx = usb_rx
         data = 0
-        buzzer_out = 0
-        
-        // Buzzer logic
-        buzzer_driver.update = |ram_mode.buzz
-        buzzer_driver.duration = ram_mode.buzz
-        buzzer_out = buzzer_driver.buzzer_out
-        
-        dec_ctr.inc = 0
-        dec_ctr.load_zero = 0
         seg.values = {4h0, 4h0}
         
-        ram_mode.ball_x = 0
-        ram_mode.ball_y = 0
-        ram_mode.paddle_1_y = 0
-        ram_mode.paddle_2_y = 0
-        data = ram_mode.data
+        data = game_datapath.led_data
+        game_datapath.io_button = io_button
         
-        io_led[0][1:0] = ram_mode.state_debug[1:0]
+        // Debug LEDs
+        io_led[0][1:0] = game_datapath.state_debug[1:0]
         io_led[1][4:0] = io_button
         
         // 7-SEGMENT Display
-        score_1 = c{1b0, ram_mode.p1_score}
-        score_2 = c{1b0, ram_mode.p2_score}
+        score_1 = c{1b0, game_datapath.p1_score}
+        score_2 = c{1b0, game_datapath.p2_score}
         seg.values = c{{score_2}, {score_1}}
-        if (~|(ram_mode.state_debug ^ 001)) {
+        if (~|(game_datapath.state_debug ^ 001)) {
             // Check if state is IDLE
             seg.values = c{{4h7}, {4h6}}
         }

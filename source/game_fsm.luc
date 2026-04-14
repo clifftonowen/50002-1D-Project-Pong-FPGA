@@ -16,9 +16,9 @@ module game_fsm (
     output regfile_ra2[4],
     output regfile_we, 
     output alu_wdsel,
-    output state_debug[3],
-    output buzz[32]
+    output state_debug[3]
 ) {
+    
     enum GameStates {
         IDLE, 
         // Game Mode Settings
@@ -114,8 +114,10 @@ module game_fsm (
         IDLE_FRAME
     }
     
+    // State DFF
     dff game_fsm[$width(GameStates)](#INIT(GameStates.IDLE), .clk(clk), .rst(rst))
     
+    // Button edge detectors
     edge_detector start_button_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(start_button))
     edge_detector p1_button_up_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(p1_button_up))
     edge_detector p1_button_down_edge_detector(#RISE(1), #FALL(0), .clk(clk), .in(p1_button_down))
@@ -146,7 +148,6 @@ module game_fsm (
         regfile_ra2 = 4b0
         regfile_we = 1b0
         alu_wdsel = 1b0
-        buzz = 0
         
         game_fsm.d = game_fsm.q
         

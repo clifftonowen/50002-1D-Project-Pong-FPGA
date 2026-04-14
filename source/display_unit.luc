@@ -1,0 +1,74 @@
+module display_unit #(
+    COLUMN_DIMENSION = 16d32 : COLUMN_DIMENSION > 0,
+    ROW_DIMENSION = 16d16 : ROW_DIMENSION > 1,
+    PIXEL_COUNT = 16d512 : PIXEL_COUNT > 0
+) (
+    input clk,              // 100MHz clock
+    input rst,            // reset button (active low)
+    
+    input p1_button_up, 
+    input p1_button_down,
+    input p2_button_up, 
+    input p2_button_down,
+    
+    input paddle_1_y[4], // Read from R2
+    input paddle_2_y[4], // Read from R3
+    input ball_x[5],     // Read from R4
+    input ball_y[5],     // Read from R5
+    input game_mode[3],  // Read from R9
+    input state_debug[3],
+    
+    output led_data
+) {
+    
+    // Number of different encodings used
+    const ENCODING_AMOUNT = 24
+    
+    // Module for outputting hex values for colors from given 5-bit input
+    display_color_encoding color_encoding(#ENCODING_AMOUNT(ENCODING_AMOUNT))
+    // Module for mapping driver pixel's address to our game's coordinate address
+    index_reverser index_reverser(#COLUMN_DIMENSION(COLUMN_DIMENSION), #SIZE($clog2(PIXEL_COUNT)))
+    
+    
+    .clk(clk){
+        .rst(rst){
+            display_logic display(#ROW_DIMENSION(ROW_DIMENSION), #ENCODING_AMOUNT(ENCODING_AMOUNT), #COLUMN_DIMENSION(COLUMN_DIMENSION), #SIZE($clog2(PIXEL_COUNT)),
+                .ball_x(ball_x), .ball_y(ball_y), .paddle_1_y(paddle_1_y), .paddle_2_y(paddle_2_y) )
+
+            ws2812b_driver driver(#PIXEL_COUNT(PIXEL_COUNT)) 
+        }
+    }
+    
+    
+    always {
+        // Defaults
+        led_data = 0
+        display.address = 0        // address 0 selected by default
+        driver.update = 1 // refresh by default
+        driver.clear = 0 // do not clear by default
+        
+        
+        // Display Logic inputs from regfile
+        display.game_mode = game_mode
+        // Display Logic inputs from buttons
+        display.p1_button_up = p1_button_up
+        display.p1_button_down = p1_button_down
+        display.p2_button_up = p2_button_up
+        display.p2_button_down = p2_button_down
+        // Display Logic from FSM
+        display.state = state_debug
+        
+        
+        
+        // the matrix we use has bottom left as 0,0
+
+        // connect reverser to led_strip 
+        index_reverser.input_address = driver.pixel_address
+        
+        display.address = index_reverser.output_address 
+        color_encoding.in_encoding = display.out_encoding
+        
+        driver.color = color_encoding.color
+        led_data = driver.data
+    }
+}

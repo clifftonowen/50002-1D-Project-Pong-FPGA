@@ -20,18 +20,6 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/decimal_counter.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/multi_decimal_counter.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/multi_seven_seg.luc"
                 }
             },
@@ -63,12 +51,6 @@
                 "file": {
                     "type": "Component",
                     "path": "Miscellaneous/pipeline.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "Component",
-                    "path": "Miscellaneous/encoder.luc"
                 }
             },
             {
@@ -158,42 +140,6 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/fsm.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/custom_seven_seg.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/alu_test_rom.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/beta_cpu.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/control_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/instruction_rom.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/regfile_memory.luc"
                 }
             },
@@ -201,18 +147,6 @@
                 "file": {
                     "type": "DiskFile",
                     "path": "source/regfile_unit.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "Component",
-                    "path": "Memory/simple_dual_port_ram.v"
-                }
-            },
-            {
-                "file": {
-                    "type": "Component",
-                    "path": "Memory/simple_ram.v"
                 }
             },
             {
@@ -254,31 +188,7 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/testbench_movbal.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/negate.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/testbench_negate.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/testbench_walcol.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
-                    "path": "source/testbench_padcol.luc"
                 }
             },
             {
@@ -302,12 +212,6 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/ram_mode.luc"
-                }
-            },
-            {
-                "file": {
-                    "type": "DiskFile",
                     "path": "source/display_logic.luc"
                 }
             },
@@ -326,7 +230,13 @@
             {
                 "file": {
                     "type": "DiskFile",
-                    "path": "source/buzzer_driver.luc"
+                    "path": "source/game_datapath.luc"
+                }
+            },
+            {
+                "file": {
+                    "type": "DiskFile",
+                    "path": "source/display_unit.luc"
                 }
             }
         ],

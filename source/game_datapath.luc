@@ -1,45 +1,43 @@
-module beta_cpu (
+module game_datapath (
     input clk,  // clock
     input rst,
-    
-    input start_button,
-    input p1_button_up, 
-    input p1_button_down,
-    input p2_button_up, 
-    input p2_button_down,
+    input io_button[5],     // 5 buttons on IO Shield
     
     output state_debug[3],
     output p1_score[3],   // Read from R0
     output p2_score[3],   // Read from R1
-    output paddle_1_y[4], // Read from R2
-    output paddle_2_y[4], // Read from R3
-    output ball_x[5],     // Read from R4
-    output ball_y[5],     // Read from R5
-    output game_mode[3],  // Read from R9
-    
-    output buzz[32]
+    output led_data
 ) {
+    const CLK_FREQ = $is_sim() ? 1000 : 100000000
     
-    game_fsm game_fsm(.clk(clk), .rst(rst),
-        .start_button(start_button),
-        .p1_button_up(p1_button_up),
-        .p1_button_down(p1_button_down),
-        .p2_button_up(p2_button_up),
-        .p2_button_down(p2_button_down))
+    game_fsm game_fsm(.clk(clk), .rst(rst))
     alu alu_system
     regfile_unit regfile_system(.clk(clk), .rst(rst))
+    display_unit display_unit(.clk(clk), .rst(rst))
     
-    // Slow clock counter (1000 / 2^9) for fsm
+    // Slow clock counter (100MHz / 2^22) for game_fsm
     counter slow_clock(#DIV($is_sim() ? 9 : 22), .clk(clk), .rst(rst), #SIZE(1))
     edge_detector slowclk_edge(#RISE(1), #FALL(0), .clk(clk), .in(slow_clock.value))
+    
+    // user inputs 
+    button_conditioner movement_button[5](.clk(5x{{clk}}), #CLK_FREQ(5x{{CLK_FREQ}}))
+    
     
     sig asel_out[32]
     sig bsel_out[32]
     sig wdsel_out[32]
     
+    // button signals
+    sig start_button
+    sig p1_button_up 
+    sig p1_button_down
+    sig p2_button_up
+    sig p2_button_down
+    
     always {
-        // default connections to silence errors     
-        state_debug = game_fsm.state_debug
+        // default connections to silence errors  
+        led_data = 0
+        
         alu_system.a = 0
         alu_system.b = 0
         alu_system.alufn = 0
@@ -55,27 +53,53 @@ module beta_cpu (
         bsel_out = 0
         wdsel_out = 0
         
+        // Button inputs
+        movement_button.in = c{io_button[4], io_button[3], io_button[2], io_button[1], io_button[0]} // 0: p1_up, 3: p1_down, 4: p2_up, 2: p2_down
+        p1_button_up = movement_button.out[0]
+        p1_button_down = movement_button.out[3]
+        p2_button_up = movement_button.out[4]
+        p2_button_down = movement_button.out[2]
+        start_button = movement_button.out[1]
         
-        //***** CONTROL unit (Game FSM) ******// 
+        
+        //***** CONTROL unit (Game FSM) ******//
+        // Inputs
         game_fsm.slowclk_edge = slowclk_edge.out
         game_fsm.regfile_rd2 = regfile_system.mwd
-        buzz = game_fsm.buzz
+        game_fsm.p1_button_up = p1_button_up
+        game_fsm.p1_button_down = p1_button_down
+        game_fsm.p2_button_up = p2_button_up
+        game_fsm.p2_button_down = p2_button_down
+        game_fsm.start_button = start_button
+        // Outputs
+        state_debug = game_fsm.state_debug
         
         
         //***** REGFILE unit *****//
+        // Inputs
         regfile_system.ra = game_fsm.regfile_ra1
         regfile_system.rb = game_fsm.regfile_ra2
         regfile_system.rc = game_fsm.regfile_wa
         regfile_system.we = game_fsm.regfile_we
         regfile_system.wdsel_out = wdsel_out
-        
+        //Outputs
         p1_score = regfile_system.r0_data[2:0]
         p2_score = regfile_system.r1_data[2:0]
-        paddle_1_y = regfile_system.r2_data[3:0]
-        paddle_2_y = regfile_system.r3_data[3:0]
-        ball_x = regfile_system.r4_data[4:0]
-        ball_y = regfile_system.r5_data[4:0]
-        game_mode = regfile_system.r9_data[2:0]
+        
+        //***** DISPLAY unit *****//
+        // Inputs
+        display_unit.p1_button_up = p1_button_up
+        display_unit.p1_button_down = p1_button_down
+        display_unit.p2_button_up = p2_button_up
+        display_unit.p2_button_down = p2_button_down
+        display_unit.paddle_1_y = regfile_system.r2_data[3:0]
+        display_unit.paddle_2_y = regfile_system.r3_data[3:0]
+        display_unit.ball_x = regfile_system.r4_data[4:0]
+        display_unit.ball_y = regfile_system.r5_data[4:0]
+        display_unit.game_mode = regfile_system.r9_data[2:0]
+        display_unit.state_debug = game_fsm.state_debug
+        // Outputs
+        led_data = display_unit.led_data
         
         
         //****** ALU + WDSEL unit *******//
