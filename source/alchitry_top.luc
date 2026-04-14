@@ -72,7 +72,7 @@ module alchitry_top (
         seg.values = c{{score_2}, {score_1}}
         if (~|(ram_mode.state_debug ^ 001)) {
             // Check if state is IDLE
-            seg.values = c{{4h6}, {4h1}}
+            seg.values = c{{4h7}, {4h6}}
         }
         io_segment = seg.seg   // connect segments to the driver
         io_select = ~seg.sel    // connect digit select to the driver     
