@@ -167,7 +167,7 @@ module display_logic#(
                     }
                 d1: static_frame.image_select = 5b00001 // Shadow Mode:  Black Gorilla
                 d2: static_frame.image_select = 5b00101 // Squash Mode:  Squash
-                d3: static_frame.image_select = 5b00001 // Ghost Mode:   Black Gorilla
+                d3: static_frame.image_select = 5b01010 // Ghost Mode:   Ghost
                 d4: // Lights Out Mode
                     static_frame.image_select = 5b01000 // Gorilla_Thump_L
                     if (animation_clk.value[0]) {
