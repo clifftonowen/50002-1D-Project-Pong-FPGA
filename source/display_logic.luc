@@ -73,7 +73,9 @@ module display_logic#(
             out_encoding = FOG_COLOR
         }
         else if (game_mode == 2) {
-            pix_x = pix_x + 16
+            // flip horizontally, first half and second half swapped
+            // 31 - pix_x to flip horizontally, then add 16 to swap both halves
+            pix_x = 15 - pix_x 
         }
         else if (game_mode == 3) {
             out_encoding = DIM_WHITE

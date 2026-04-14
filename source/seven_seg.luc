@@ -10,7 +10,7 @@ module seven_seg (
           4h3: segs = 7b1001111;
           4h4: segs = 7b1100110;
           4h5: segs = 7b1101101;
-          4h6: segs = 7b1111101;
+          4h6: segs = 7b0110000; // Left vertical line
           4h7: segs = 7b0000111;
           4h8: segs = 7b1111111;
           4h9: segs = 7b1100111;
